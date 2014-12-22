@@ -621,7 +621,7 @@ $$restartable$$:: $$whether the job should be restartable or not in case of fail
 $$username$$:: $$the username for the FTP connection$$ *($$String$$, no default)*
 //$job.ftphdfs
 
-==== Running Spark Application as a batch job
+==== Running Spark Application as a batch job (`sparkapp`)
 A Spark Application can be deployed and launched from Spring XD as a batch job. SparkTasklet submits the Spark application into Spark cluster manager using **org.apache.spark.deploy.SparkSubmit**. Through this approach, you can also launch a Spark application with specific criteria via Spring XD stream (for instance: A real time scoring algorithm through MLlib spark job can be triggered based on the streaming data events). To get started, please refer to Spark examples here: https://spark.apache.org/examples.html.
 
 Lets run some Spark examples as Spring XD batch jobs:
@@ -651,7 +651,7 @@ $$name$$:: $$the name of the Spark application$$ *($$String$$, default: ``)*
 $$programArgs$$:: $$program arguments for the application main class$$ *($$String$$, default: ``)*
 //$job.sparkapp
 
-==== Running Sqoop as a batch job
+==== Running Sqoop as a batch job (`sqoop`)
 A Sqoop job can be deployed and launched from Spring XD as a batch job. The Sqoop job uses a `SqoopTasklet` and a `SqoopRunner` that submits a Sqoop job using **org.apache.sqoop.Sqoop.runTool**. The Spring XD Sqoop batch job aims to support most of the Sqoop functionality, but at this point we have tested a limited subset:
 
 * import
