@@ -650,3 +650,46 @@ $$master$$:: $$the master URL for Spark$$ *($$String$$, default: `local`)*
 $$name$$:: $$the name of the Spark application$$ *($$String$$, default: ``)*
 $$programArgs$$:: $$program arguments for the application main class$$ *($$String$$, default: ``)*
 //$job.sparkapp
+
+==== Running Sqoop as a batch job
+A Sqoop job can be deployed and launched from Spring XD as a batch job. The Sqoop job uses a `SqoopTasklet` and a `SqoopRunner` that submits a Sqoop job using **org.apache.sqoop.Sqoop.runTool**. The Spring XD Sqoop batch job aims to support most of the Sqoop functionality, but at this point we have tested a limited subset:
+
+* import
+* export
+* list-tables
+
+The intention is to eventually support all features of the Sqoop tool including runing Sqoop jobs saved in the Sqoop metastore. See http://sqoop.apache.org/docs/1.4.5/SqoopUserGuide.html[Sqoop User Guide] for full documentation of the Sqoop features.
+
+We can test the Sqoop job by just listing the tables in the database:
+
+----
+xd:>job create sqoopListTables --definition "sqoop --command=list-tables" --deploy
+xd:>job launch --name sqoopListTables
+----
+
+The definition contains the name of the provided job as `sqoop` and the `--command` option names the Sqoop command we want to run, which in this case is "list-tables".
+
+Once the job is launched, go to Spring XD admin-ui to verify the job results. 
+Jobs → Executions → Select the job to verify that step execution context holds the log for Sqoop Tool execution results. You should see some tables listed there. Since we didn't provide any connection arguments Spring XD will by default use the batch respoitory database for the Sqoop Tool execution. We could provide options specifying a different database using the `--url`, `--username` and `--password` options for the job:
+
+xd:>job create sqoopListTables2 --definition "sqoop --command=import --url=jdbc:mysql://localhost:3306/test --username=myuser --password=mypasswd" --deploy
+xd:>job launch --name sqoopListTables2
+
+Here we connect to a local MySQL database. It's important to note that you need to provide the MySQL JDBC driver jar in the Spring XD library for this to work.
+
+There also is an option to specify connection arguments using the `--args` option. This allows you to use the same arguments that you are used to provide on the command line when running the Sqoop Tool directly. To connect to the same MySQL database as above using `--args` we would use:
+
+----
+xd:>job create sqoopListTables3 --definition "sqoop --command=list-tables --connect=jdbc:mysql://localhost:3306/test --username=myuser --password=mypasswd" --deploy
+xd:>job launch --name sqoopListTables3
+----
+
+When importing data, you simply use "import" as the command to run. Here is an example:
+
+xd:>job create sqoopImport1 --definition "sqoop --command=import --args='--table=MYTABLE' --url=jdbc:mysql://localhost:3306/test --username=myuser --password=mypasswd" --deploy
+xd:>job launch --name sqoopImport1
+
+In this example we provided the connection arguments using the `-args` option. We could also have used `--url`, `--username` and `--password` options like we did above for the "list-tables" example. The "import" command will use the `spring.hadoop.fsUri` that is specified when Spring XD starts up. You can override this by providing the `--fsUri` option when defining the job.
+
+//^job.sqoop
+//$job.sqoop
