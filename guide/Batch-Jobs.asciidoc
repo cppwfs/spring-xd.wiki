@@ -702,6 +702,13 @@ xd:>job create sqoopExport1 --definition "sqoop --command=export --args='--table
 xd:>job launch --name sqoopExport1
 ----
 
-In this example we rely on the connection options to default to the same database used for the batch repository. Note that Sqoop requires that the table to export data into must already exist.
+Here we rely on the connection options to default to the same database used for the batch repository. Note that Sqoop requires that the table to export data into must already exist.
+
+Note: If your Sqoop args are more complex, as is the case when you provide a query expression or a where clause, then you will need to use escaping for double quotes used within the `--args` option. A quick example of using a where clause:
+
+----
+job create sqoopComplexArgs1 --definition "sqoop --command=import --args='--table MYFILES --where \"ID < 390000\" --target-dir /user/xduser/TEST --split-by ID'"
+----
+
 //^job.sqoop
 //$job.sqoop
