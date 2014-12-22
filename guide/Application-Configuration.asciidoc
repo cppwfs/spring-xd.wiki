@@ -207,9 +207,9 @@ In addition, the following default settings for the rabbit message bus can be mo
 
 <16> The number of messages to prefetch for each consumer
 
-<17> Determines which request headers will be transported
+<17> Determines which reply headers will be transported
 
-<18> Determines which reply headers will be transported
+<18> Determines which request headers will be transported
 
 <19> Whether rejected messages will be requeued by default
 
