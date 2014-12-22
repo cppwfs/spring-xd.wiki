@@ -224,6 +224,9 @@ In addition, the following default settings for the rabbit message bus can be mo
 If you want to use Kafka as a data transport, the following connection settings, as well as defaults for the kafka
 message bus can be modified in `servers.yml`.
 
+NOTE: At this time, the Kafka message bus does not support partitioned jobs. This feature will be available in a
+future release.
+
 [source,yaml]
 ----
   messagebus:
