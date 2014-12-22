@@ -672,8 +672,10 @@ The definition contains the name of the provided job as `sqoop` and the `--comma
 Once the job is launched, go to Spring XD admin-ui to verify the job results. 
 Jobs → Executions → Select the job to verify that step execution context holds the log for Sqoop Tool execution results. You should see some tables listed there. Since we didn't provide any connection arguments Spring XD will by default use the batch respoitory database for the Sqoop Tool execution. We could provide options specifying a different database using the `--url`, `--username` and `--password` options for the job:
 
+----
 xd:>job create sqoopListTables2 --definition "sqoop --command=import --url=jdbc:mysql://localhost:3306/test --username=myuser --password=mypasswd" --deploy
 xd:>job launch --name sqoopListTables2
+----
 
 Here we connect to a local MySQL database. It's important to note that you need to provide the MySQL JDBC driver jar in the Spring XD library for this to work.
 
@@ -686,8 +688,10 @@ xd:>job launch --name sqoopListTables3
 
 When importing data, you simply use "import" as the command to run. Here is an example:
 
+----
 xd:>job create sqoopImport1 --definition "sqoop --command=import --args='--table=MYTABLE' --url=jdbc:mysql://localhost:3306/test --username=myuser --password=mypasswd" --deploy
 xd:>job launch --name sqoopImport1
+----
 
 In this example we provided the connection arguments using the `-args` option. We could also have used `--url`, `--username` and `--password` options like we did above for the "list-tables" example. The "import" command will use the `spring.hadoop.fsUri` that is specified when Spring XD starts up. You can override this by providing the `--fsUri` option when defining the job.
 
