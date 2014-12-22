@@ -844,6 +844,10 @@ $$vhost$$:: $$the RabbitMQ virtual host to use$$ *($$String$$, default: `${sprin
 
 See the link:MessageBus#rabbitssl[RabbitMQ MessageBus Documentation] for more information about SSL configuration.
 
+[[rabbitSourceRetry]]
+==== A Note About Retry
+NOTE: With the default _ackMode_ (*AUTO*) and _requeue_ (*true*) options, failed message deliveries will be retried indefinitely. Since there is not much processing in the rabbit source, the risk of failure in the source itself is small. However, when using the _LocalMessageBus_ or link:Deployment#direct-binding[Direct Binding], exceptions in downstream modules will be thrown back to the source. Setting _requeue_ to *false* will cause messages to be rejected on the first attempt (and possibly sent to a Dead Letter Exchange/Queue if the broker is so configured). The _enableRetry_ option allows configuration of retry parameters such that a failed message delivery can be retried and eventually discarded (or dead-lettered) when retries are exhausted. The delivery thread is suspended during the retry interval(s). Retry options are _enableRetry_, _maxAttempts_, _initialRetryInterval_, _retryMultiplier_, and _maxRetryInterval_. Message deliveries failing with a _MessageConversionException_ (perhaps when using a custom _converterClassName_) are never retried; the assumption being that if a message could not be converted on the first attempt, subsequent attempts will also fail. Such messages are discarded (or dead-lettered).
+
 [[jms]]
 === JMS
 
