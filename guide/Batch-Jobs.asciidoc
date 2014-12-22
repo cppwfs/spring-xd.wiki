@@ -658,7 +658,7 @@ A Sqoop job can be deployed and launched from Spring XD as a batch job. The Sqoo
 * export
 * list-tables
 
-The intention is to eventually support all features of the Sqoop tool including runing Sqoop jobs saved in the Sqoop metastore. See http://sqoop.apache.org/docs/1.4.5/SqoopUserGuide.html[Sqoop User Guide] for full documentation of the Sqoop features.
+The intention is to eventually support all features of the Sqoop tool including running Sqoop jobs saved in the Sqoop metastore. See http://sqoop.apache.org/docs/1.4.5/SqoopUserGuide.html[Sqoop User Guide] for full documentation of the Sqoop features.
 
 We can test the Sqoop job by just listing the tables in the database:
 
