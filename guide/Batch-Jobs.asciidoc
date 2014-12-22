@@ -677,7 +677,7 @@ xd:>job create sqoopListTables2 --definition "sqoop --command=import --url=jdbc:
 xd:>job launch --name sqoopListTables2
 ----
 
-Here we connect to a local MySQL database. It's important to note that you need to provide the MySQL JDBC driver jar in the Spring XD library for this to work.
+Here we connect to a local MySQL database. It's important to note that you need to provide the MySQL JDBC driver jar in the Spring XD lib directory for this to work.
 
 There also is an option to specify connection arguments using the `--args` option. This allows you to use the same arguments that you are used to provide on the command line when running the Sqoop Tool directly. To connect to the same MySQL database as above using `--args` we would use:
 
