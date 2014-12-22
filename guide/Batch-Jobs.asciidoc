@@ -702,6 +702,6 @@ xd:>job create sqoopExport1 --definition "sqoop --command=export --args='--table
 xd:>job launch --name sqoopExport1
 ----
 
-In this example we rely on the connection options to default to the same database used for the batch repository. Note that Sqoop requires the table to export data into must already exist.
+In this example we rely on the connection options to default to the same database used for the batch repository. Note that Sqoop requires that the table to export data into must already exist.
 //^job.sqoop
 //$job.sqoop
