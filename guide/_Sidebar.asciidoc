@@ -22,6 +22,7 @@ link:Getting-Started[*Getting Started*] +
 * link:Modules[Modules]
 * link:Sources[Sources]
 * link:Processors[Processors]
+* link:Data-Stream-Processors[Data Stream Processors]
 * link:Sinks[Sinks]
 * link:Analytics[Analytics]
 * link:Taps[Taps]
