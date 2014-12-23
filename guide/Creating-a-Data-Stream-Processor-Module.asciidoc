@@ -1,10 +1,10 @@
-[[Data-Stream-Processors]]
+[[creating-a-data-stream-processor-module]]
 ifndef::env-github[]
-== Data Stream Processors
+== Creating a Data Stream Processor
 endif::[]
 
 === Introduction
-This section will cover the integration with libraries and runtimes that perform data stream processing. Spring XD 1.1 M2 provides integration with Project Reactor's Stream API.  Integration with RxJava's Observable API and Spark's Streaming API is planned for version 1.1 RC1.  Creating a data stream processor in XD allows you to use a functional programming model to filter, transform and aggregate data in a very concise and performant way.  This section walks through implementing a custom processor module using each of these libraries.
+This section will cover the integration with libraries and runtimes that perform data stream processing to create a XD processor module. Spring XD 1.1 M2 provides integration with Project Reactor's Stream API.  Integration with RxJava's Observable API and Spark's Streaming API is planned for version 1.1 RC1.  Creating a data stream processor in XD allows you to use a functional programming model to filter, transform and aggregate data in a very concise and performant way.  This section walks through implementing a custom processor module using each of these libraries.
 
 [[reactor-streams]]
 === Reactor Streams

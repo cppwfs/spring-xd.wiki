@@ -22,7 +22,6 @@ link:Getting-Started[*Getting Started*] +
 * link:Modules[Modules]
 * link:Sources[Sources]
 * link:Processors[Processors]
-* link:Data-Stream-Processors[Data Stream Processors]
 * link:Sinks[Sinks]
 * link:Analytics[Analytics]
 * link:Taps[Taps]
@@ -33,6 +32,7 @@ link:Getting-Started[*Getting Started*] +
 
 * link:Creating-a-Source-Module[Creating a Source Module]
 * link:Creating-a-Processor-Module[Creating a Processor Module]
+* link:Creating-a-Data-Stream-Processor-Module[Creating a Data Stream Processor Module]
 * link:Creating-a-Sink-Module[Creating a Sink Module]
 * link:Creating-a-Job-Module[Creating a Job Module]
 * link:Creating-a-Python-Module[Creating a Python Module]
