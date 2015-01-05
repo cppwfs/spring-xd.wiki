@@ -88,7 +88,7 @@ Remember to use the `--hadoopDistro hdp21` when you start Spring XD and the Spri
 
 ### Pivotal HD Single Node VM
 
-Download from [Pivotal](https://network.gopivotal.com/products/pivotal-hd) - for this guide we used "Pivotal HD 2.0 Single Node VM".
+Download from [Pivotal](https://network.pivotal.io/products/pivotal-hd) - for this guide we used "Pivotal HD 2.1.0 Single Node VM".
 
 Start the VM and open a terminal window (Applications -> System Tools -> Terminal). 
 
@@ -141,6 +141,20 @@ $ sudo vi /etc/hosts
 
 You can now target `hdfs://pivhdsne:8020` in the XD shell and in _/config/servers.yml_
 
+Here is an example of the updated Hadoop properties:
+
+```
+---
+# Hadoop properties
+spring:
+  hadoop:
+   fsUri: hdfs://pivhdsne:8020
+   resourceManagerHost: pivhdsne
+   resourceManagerPort: 8032
+
+---
+```
+
 If you run MapReduce jobs you should also add the YARN application classpath to the hadoop configuration. You also need to add the address for the resource manager
 and for the job history server. You can change the `<hadoop:configuration>` entry in the Spring configuration file for your job to the following:
 
@@ -153,4 +167,4 @@ and for the job history server. You can change the `<hadoop:configuration>` entr
     </hadoop:configuration>
 ``` 
 
-Remember to use the `--hadoopDistro phd20` when you start Spring XD and the Spring XD Shell.
+Remember to use the `--hadoopDistro phd21` when you start Spring XD and the Spring XD Shell.
