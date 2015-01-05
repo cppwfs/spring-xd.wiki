@@ -71,7 +71,21 @@ $ sudo vi /etc/hosts
 
 **Using with Spring XD**
 
-You can now target `hdfs://sandbox:8020` in the XD shell and in _/config/servers.yml_
+You can now target `hdfs://sandbox:8020` in the XD shell and in `/config/servers.yml`.
+
+Here is an example of the updated Hadoop properties in `/config/servers.yml`:
+
+```
+---
+# Hadoop properties
+spring:
+  hadoop:
+   fsUri: hdfs://sandbox:8020
+   resourceManagerHost: sandbox
+   resourceManagerPort: 8050
+
+---
+```
 
 If you run MapReduce jobs you should also add the YARN application classpath to the hadoop configuration. You also need to add the address for the resource manager. You can change the `<hadoop:configuration>` entry in the Spring configuration file for your job to the following:
 
@@ -139,9 +153,9 @@ $ sudo vi /etc/hosts
 
 **Using with Spring XD**
 
-You can now target `hdfs://pivhdsne:8020` in the XD shell and in _/config/servers.yml_
+You can now target `hdfs://pivhdsne:8020` in the XD shell and in `/config/servers.yml`.
 
-Here is an example of the updated Hadoop properties:
+Here is an example of the updated Hadoop properties in `/config/servers.yml`:
 
 ```
 ---
