@@ -11,28 +11,19 @@ The last module in a link:Streams#streams[stream] is always a sink. Sink modules
 
 Spring Integration provides a number of outbound channel adapters to integrate with various transports such as TCP, AMQP, JMS, Kafka, HTTP, web services, mail, or data stores such as file, Redis, MongoDB, JDBC, Splunk, Gemfire, and more. It is straightforward to create a sink module using an existing outbound channel adapters by writing just a single XML bean definition file. Such outbound channel adapters are typically used to integrate streams with legacy systems. Alternately, you may prefer to use a Java API to provide data to an external system. In this case, the sink can invoke a Java method using a http://docs.spring.io/spring-integration/docs/latest-ga/reference/html/messaging-endpoints-chapter.html#service-activator[Service Activator].  
 
-Here, we will demonstrate step-by-step how to create and install a sink module using the Spring Integration http://docs.spring.io/spring-integration/reference/html/redis.html#redis-store-outbound-channel-adapter[Redis Store Outbound Channel Adapter].
+Here, we will demonstrate step-by-step how to create and install a sink module using the Spring Integration http://docs.spring.io/spring-integration/reference/html/redis.html#redis-store-outbound-channel-adapter[Redis Store Outbound Channel Adapter].  The complete code for this example is https://github.com/spring-projects/spring-xd-samples/tree/master/redis-store-sink[redis-store-sink] sample project.
+
 
 === Create the module Application Context
-Configure the outbound channel adapter in a file called _redis-store.xml_:
-
+Configure the outbound channel adapter in the module bean definition file https://github.com/spring-projects/spring-xd-samples/blob/master/redis-store-sink/src/main/resources/config/spring-module.xml[spring-module.xml]:
 [source,xml]
 ----
-<?xml version="1.0" encoding="UTF-8"?>
-<beans xmlns="http://www.springframework.org/schema/beans"
-	xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:int="http://www.springframework.org/schema/integration"
-	xmlns:int-redis="http://www.springframework.org/schema/integration/redis"
-	xsi:schemaLocation="http://www.springframework.org/schema/beans
-		http://www.springframework.org/schema/beans/spring-beans.xsd
-		http://www.springframework.org/schema/integration
-		http://www.springframework.org/schema/integration/spring-integration.xsd
-		http://www.springframework.org/schema/integration/redis
-		http://www.springframework.org/schema/integration/redis/spring-integration-redis.xsd">
+<beans ...>
 
 	<int:channel id="input" />
 
 	<int-redis:store-outbound-channel-adapter
-		id="redisListAdapter" collection-type="LIST" channel="input" key="${collection}" />
+		id="redisListAdapter" collection-type="LIST" channel="input" key="${collection}" auto-startup="false"/>
 
 	<beans:bean id="redisConnectionFactory"
 		class="org.springframework.data.redis.connection.jedis.JedisConnectionFactory">
@@ -43,28 +34,16 @@ Configure the outbound channel adapter in a file called _redis-store.xml_:
 </beans>
 ----
 
-The adapter, as required by Spring XD, is configured as an endpoint on a channel named _input_.  When a message is consumed, the Redis Store Outbound Channel Adapter will write the payload to a Redis list with a key given by the _${collection}_ property.  By default, the Redis Store Outbound Channel Adapter uses a bean named _redisConnectionFactory_ to connect to the Redis server. Here the connection factory is configured with property placeholders _${host}_, _${port}_ which will be provided as module options in stream definitions that use this sink.
+The adapter, as required by Spring XD, is configured as an endpoint on a channel named _input_.  When a message is consumed, the Redis Store outbound channel adapter will write the payload to a Redis list with a key given by the _${collection}_ property.  By default, the Redis Store outbound channel adapter uses a bean named _redisConnectionFactory_ to connect to the Redis server. Here the connection factory is configured with property placeholders _${host}_, _${port}_ which will be provided as module options in stream definitions that use this sink. Note that `auto-startup` is set to `false`. This is a requirement for Spring XD modules. When a stream is deployed, the Spring XD runtime will create and start the modules in the correct order to ensure that everything is initialized before the stream starts processing messages.
 
 [NOTE] 
 ====
 By default, the adapter uses a _StringRedisTemplate_. Therefore, this module will store all payloads directly as Strings. You may configure a _RedisTemplate_ with a different value Serializer to serialize other data types, such as Java objects, to the Redis collection.
 ====
 
-Spring XD will automatically provide a PropertyPlaceholderConfigurer to your application context, so there is no need to declare one here. You can simply reference property names and users can then pass in values when creating a link:Streams#streams[stream] using the DSL. If you want to provide default values for these properties, you may provide them directly using the common syntax:
+Spring XD will automatically register a PropertyPlaceholderConfigurer to your application context, so there is no need to declare one here. These properties correspond to module options defined for this module (discussed below). Users supply option values when creating a link:Streams#streams[stream] using the DSL. 
 
-[source,xml]
-----
-<int-redis:store-outbound-channel-adapter
-		id="redisListAdapter" collection-type="LIST" channel="input" key="${collection:myCollection}" />
-
-<beans:bean id="redisConnectionFactory"
-	class="org.springframework.data.redis.connection.jedis.JedisConnectionFactory">
-	<beans:property name="hostName" value="${host:localhost}" />
-	<beans:property name="port" value="${port:6379}" />
-</beans:bean>
-----
-
-However, we recommend that you provide Module Option Metadata including a description, type, and optional default value, corresponding to these property names. Module option metadata supports features like auto-completion in the Spring XD shell and option validation. You can provide these as properties in _redis-store.properties_, like so:
+In https://github.com/spring-projects/spring-xd-samples/blob/master/redis-store-sink/src/main/resources/config/spring-module.properties[spring-module.properties], you provide Module Option Metadata including a description, type, and optional default value, corresponding to each property. Module option metadata supports features like auto-completion in the Spring XD shell and option validation:
 
 ----
 options.collection.description = the name of the list
@@ -82,76 +61,21 @@ options.port.type = java.lang.Integer
 
 Note that the _collection_ defaults to the stream name, referencing a common property provided by Spring XD.
 
-Alternately, you can write a POJO to define the metadata. Using a Java class provides better validation along with additional features but also requires that the class be packaged as part of the module.  See link:ModuleOptionsMetadata#module-options-metadata[Module Options Metadata] for more details.
+Alternately, you can write a POJO to define the metadata. Using a Java class provides better validation along with additional features and requires that the class be packaged as part of the module.  See link:ModuleOptionsMetadata#module-options-metadata[Module Options Metadata] for more details.
 
 === Create a module project
-This section covers creating the module as a standalone project containing some code to test the module. Since the module requires no Java code (unless you are providing a module options metadata class), this step can be skipped. Instead you can <<install-the-sink-module, install>> _redis-store_.xml and _redis-store_.properties directly. 
+This section covers creating the module as a standalone project containing some code to test the module. 
 
-The module can be tested in isolation by writing test using Spring Integration to load the context file and validate that messages are stored in Redis. In order to write the test, you will need to create a Java project in an IDE such as STS, Eclipse, or IDEA. Eclipse will be used for this example.
-
-Create a _redis-store_ directory and add _redis-store.xml_ to _src/main/resources/config_. Add the following _build.gradle_ (or an equivalent _pom.xml_) to the root directory:
-
-[source,groovy]
-----
-description = 'Redis Store Sink Module'
-group = 'org.springframework.xd.samples'
-version = '1.0.0.BUILD-SNAPSHOT'
-
-buildscript {
-    repositories {
-        maven { url "http://repo.spring.io/snapshot" }
-        mavenLocal()
-        maven { url "http://jcenter.bintray.com/" }
-    }
-}
-
-apply plugin: 'java'
-apply plugin: 'maven'
-apply plugin: 'eclipse'
-apply plugin: 'idea'
-
-task wrapper(type: Wrapper) {
-    gradleVersion = '1.12'
-}
-
-sourceCompatibility = 1.6
-targetCompatibility = 1.6
-
-repositories {
-     mavenLocal()
-     maven { url "http://jcenter.bintray.com/" }
-     maven { url "http://repo.spring.io/snapshot" }
-     maven { url "http://repo.spring.io/milestone" }
-     
-}
-
-dependencies {
-    testCompile('org.springframework.xd:spring-xd-module:1.1.0.BUILD-SNAPSHOT') 
-    testCompile('org.springframework.xd:spring-xd-module-spi:1.1.0.BUILD-SNAPSHOT') 
-    testCompile('org.springframework.xd:spring-xd-test:1.1.0.BUILD-SNAPSHOT') 
-}
-----
-
-Run _gradle eclipse_ to generate the Eclipse project. Import the project into Eclipse.
+Take a look at the https://github.com/spring-projects/spring-xd-samples/blob/master/redis-store-sink/pom.xml[pom] file for this example. You will see it declares `spring-xd-module-parent` as its parent and declares a dependency on `spring-integration-redis` which provides the outbound channel adapter. The parent pom provides everything else you need. We also need to configure repositories to access the parent pom and any other dependencies. The required https://github.com/spring-projects/spring-xd-samples/blob/master/redis-store-sink/src/main/resources/config/spring-module.xml[spring-module.xml] containing the bean definitions and https://github.com/spring-projects/spring-xd-samples/blob/master/redis-store-sink/src/main/resources/config/spring-module.properties[spring-module.properties] files are located in `src\main\resources\config`.
 
 ==== Create the Spring integration test
-The main objective of the test is to ensure that messages are stored in a Redis list once the module's Application Context is loaded. This can be tested by adding an Inbound Channel Adapter that will direct test messages to the _input_ channel.
+The main objective of the test is to ensure that messages are stored in a Redis list once the module's Application Context is loaded. In order to test the module stand-alone, we need to enhance the module context with property values and a RedisTemplate to retrieve the stored messages.
 
-Add the following _src/test/resources/org/springframework/xd/samples/test-context.xml_:
+Add the following https://github.com/spring-projects/spring-xd-samples/blob/master/redis-store-sink/src/test/resources/org/springframework/xd/samples/RedisStoreSinkTest-context.xml[src/test/resources/org/springframework/xd/samples/RedisStoreSinkTest-context.xml]:
+
 [source,xml]
 ----
-<?xml version="1.0" encoding="UTF-8"?>
-<beans xmlns="http://www.springframework.org/schema/beans"
-	   xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-	   xmlns:int="http://www.springframework.org/schema/integration"
-	   xmlns:context="http://www.springframework.org/schema/context"
-	   xmlns:util="http://www.springframework.org/schema/util"
-	   xsi:schemaLocation="http://www.springframework.org/schema/beans
-		http://www.springframework.org/schema/beans/spring-beans.xsd
-		http://www.springframework.org/schema/context
-		http://www.springframework.org/schema/context/spring-context.xsd
-		http://www.springframework.org/schema/integration
-		http://www.springframework.org/schema/integration/spring-integration.xsd http://www.springframework.org/schema/util http://www.springframework.org/schema/util/spring-util.xsd">
+<beans...>
 
 	<context:property-placeholder properties-ref="props"/>
 
@@ -161,7 +85,7 @@ Add the following _src/test/resources/org/springframework/xd/samples/test-contex
 		<prop key="port">6379</prop>
 	</util:properties>
 
-	<import resource="classpath:config/redis-store.xml"/>
+	<import resource="classpath:config/spring-module.xml"/>
 
 	<bean id="redisTemplate" class="org.springframework.data.redis.core.StringRedisTemplate">
 		<property name="connectionFactory" ref="redisConnectionFactory"/>
@@ -169,43 +93,41 @@ Add the following _src/test/resources/org/springframework/xd/samples/test-contex
 </beans>
 ----
 
-This context imports the module configuration and adds PropertyPlaceholderConfigurer along with property values ordinarily provided by the XD container. The _redisTemplate_ is provided to verify that input data is stored in Redis.
+Next, create and run the https://github.com/spring-projects/spring-xd-samples/blob/master/redis-store-sink/src/test/java/org/springframework/xd/samples/RedisStoreSinkTest.java[RedisStoreSinkTest]:
 
-Next, create and run the _src/test/java/org/springframework/xd/samples/RedisStoreSinkModuleTest_:
 [source,java]
 ----
 package org.springframework.xd.samples;
 
-import static org.junit.Assert.assertEquals;
-
-import java.util.concurrent.TimeUnit;
-
-import org.junit.Test;
-import org.junit.runner.RunWith;
-
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.data.redis.core.RedisTemplate;
-import org.springframework.messaging.MessageChannel;
-import org.springframework.messaging.support.GenericMessage;
-import org.springframework.test.context.ContextConfiguration;
-import org.springframework.test.context.junit4.SpringJUnit4ClassRunner;
+import ...
 
 @RunWith(SpringJUnit4ClassRunner.class)
-@ContextConfiguration("classpath:test-context.xml")
-public class RedisStoreSinkModuleTest {
+@ContextConfiguration
+public class RedisStoreSinkTest {
 
 	@Autowired
-	RedisTemplate<String,String> redisTemplate;
+	ConfigurableApplicationContext applicationContext;
 
 	@Autowired
 	MessageChannel input;
 
+	@Autowired
+	RedisTemplate<String,String> redisTemplate;
+
 	@Test
 	public void test() {
+		applicationContext.start();
 		input.send(new GenericMessage<String>("hello"));
 		assertEquals("hello", redisTemplate.boundListOps("mycollection").leftPop(5, TimeUnit.SECONDS));
 	}
+
+	@After
+	public void cleanUp() {
+		redisTemplate.delete("mycollection");
+	}
+
 }
+
 ----
 The test will load the module application context using our test context and send a message to the module's _input_ channel. It will fail if the input payload "hello" is not added to the Redis list within 5 seconds.
 
@@ -213,39 +135,24 @@ The test will load the module application context using our test context and sen
 The test requires a running Redis server. See link:Getting-Started#getting-started[Getting Started] for information on installing and starting Redis.
 
 ==== Test the Module Options
-Another test you may want to include is one to verify the module options metadata, as defined in _redis-store.properties_ Here is an example _ModuleOptionsTest_ that uses Spring XD's _DefaultModuleOptionsMetadataResolver_
+Another test you may want to include is one to verify the module options metadata, as defined in _spring-module.properties_ Here is an example https://github.com/spring-projects/spring-xd-samples/blob/master/redis-store-sink/src/test/java/org/springframework/xd/samples/ModuleOptionsTest.java[ModuleOptionsTest] that uses Spring XD's http://docs.spring.io/autorepo/docs/spring-xd/current/api/org/springframework/xd/module/options/DefaultModuleOptionsMetadataResolver.html[DefaultModuleOptionsMetadataResolver]
 
 [source, java]
 -----
 package org.springframework.xd.samples;
 
-import static org.hamcrest.Matchers.*;
-import static org.junit.Assert.*;
-import static org.springframework.xd.module.ModuleType.*;
-
-import org.hamcrest.Matcher;
-import org.junit.Test;
-
-import org.springframework.xd.module.ModuleDefinition;
-import org.springframework.xd.module.ModuleDefinitions;
-import org.springframework.xd.module.options.DefaultModuleOptionsMetadataResolver;
-import org.springframework.xd.module.options.ModuleOption;
-import org.springframework.xd.module.options.ModuleOptionsMetadata;
-import org.springframework.xd.module.options.ModuleOptionsMetadataResolver;
-
+import ...
 
 /**
  * Tests expected module properties are present.
  */
-public class ModuleOptionsTest {
-
-	private String moduleName = "redis-store";
+ public class ModuleOptionsTest {
 
 	@Test
 	public void testModuleOptions() {
 		ModuleOptionsMetadataResolver moduleOptionsMetadataResolver = new DefaultModuleOptionsMetadataResolver();
 		String resource = "classpath:/";
-		ModuleDefinition definition = ModuleDefinitions.simple(moduleName, processor, resource);
+		ModuleDefinition definition = ModuleDefinitions.simple("redis-store", sink, resource);
 		ModuleOptionsMetadata metadata = moduleOptionsMetadataResolver.resolve(definition);
 
 		assertThat(
@@ -272,20 +179,22 @@ public class ModuleOptionsTest {
 }
 -----
 
-You now have a way to build and test your new module independently. Time to install the module to Spring XD!
-
 [[install-the-sink-module]]
-=== Install the sink module
+=== Install the module
 
-To install this module, if you created the module project as described above, you can simply build the jar using gradle and copy it to Spring XD's _modules/sink_ directory.  
+The next step is to package the module as an uber-jar using maven:
 
-[source, bash]
 ----
-$./gradlew jar
-$cp build/libs/redis-store-1.0.0.BUILD-SNAPSHOT.jar <xd-install-home>/xd/modules/sink/redis-store.jar
+$mvn package
 ----
 
-Alternately, you can create a directory _modules/sink/redis-store/config_ and copy _redis-store.properties_ and _redis-store.xml_ there.
+This will build an uber-jar in `target/redis-store-sink-1.0.0.BUILD-SNAPSHOT.jar`. If you inspect the contents of this jar, you will see it includes the module configuration files and dependent jars (`spring-integration-redis` in this case). 
+link:Getting-Started#getting-started[Fire up the Spring XD runtime] if it is not already running and, 
+using the Spring XD Shell, install the module as a sink named `redis-store` using the `module upload` command:
+
+----
+xd:>module upload --file [path-to]/redis-store-sink/target/redis-store-sink-1.0.0.BUILD-SNAPSHOT.jar --name redis-store --type sink
+----
 
 See link:Modules#registering-a-module[registering a module] for more details. 
 
@@ -294,7 +203,7 @@ Once the XD server is running, create a stream to test your new module. This str
 
     xd:> stream create --name javasearch --definition "twittersearch --consumerKey=<your_key> --consumerSecret=<your_secret> --query=java | redis-store --collection=javatweets" --deploy
 
-Note that you need to have a consumer key and secret to use the `twittersearch` module. See the description in the link:Streams#streams[streams] section for more information.
+Note that you need to have a consumer key and secret to use the `twittersearch` module. See the description in the link:Sources#sources[sources] section for more information.
 
 Fire up the redis-cli and verify that tweets are being stored:
 
@@ -302,5 +211,13 @@ Fire up the redis-cli and verify that tweets are being stored:
 ----
 $ redis-cli
 redis 127.0.0.1:6379> lrange javatweets 0 -1
-1) {\"id\":342386150738120704,\"text\":\"Now Hiring: Senior Java Developer\",\"createdAt\":1370466194000,\"fromUser\":\"jencompgeek\",...\"}"
+1) "{\"id\":342386150738120704,\"text\":\"Now Hiring: Senior Java Developer\",\"createdAt\":1370466194000,\"fromUser\":\"jencompgeek\",...\"}"
 ----
+
+If you prefer a simpler test, you can create a stream using the http source and manually post data to it:
+
+	xd:> stream create --name redisTest --definition "http | redis-store" --deploy
+	xd:> http post --target http://localhost:9000 --data hello
+
+	redis 127.0.0.1:6379> lrange redisTest 0 -1
+	1) "hello"
