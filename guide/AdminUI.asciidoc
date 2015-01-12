@@ -172,6 +172,8 @@ This includes a link back to the _Job History UI_ of the Hadoop Cluster.
 .Job History UI
 image::images/spring-xd-admin-ui-jobs-step-execution-context-hadoop-link.png[Job History UI, width=500]
 
+IMPORTANT: In case of exceptions, the _Exit Description_ field will contain additional error information. Please be aware, though, that this field can only have a maximum of _2500 characters_. Therefore, in case of long exception stacktraces, trimming of error messages may occur. In that case, please refer to the server log files for further details. 
+
 ===== Step execution history
 
 .Step Execution History
