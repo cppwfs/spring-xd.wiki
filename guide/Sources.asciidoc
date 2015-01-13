@@ -345,7 +345,7 @@ NOTE: Both `twittersearch` and `twitterstream` emit JSON in the https://dev.twit
 
 [[gemfire-source]]
 === GemFire Source
-This source configures a client cache and client region, along with the necessary subscriptions enabled, in the XD container process along with a Spring Integration GemFire inbound channel adapter, backed by a CacheListener that outputs messages triggered by an external entry event on the region. By default the payload contains the updated entry value, but may be controlled by passing in a SpEL expression that uses the http://www.vmware.com/support/developer/vfabric-gemfire/700-api/com/gemstone/gemfire/cache/EntryEvent.html[EntryEvent] as the evaluation context. 
+This source configures a client cache and client region, along with the necessary subscriptions enabled, in the XD container process along with a Spring Integration GemFire inbound channel adapter, backed by a CacheListener that outputs messages triggered by an external entry event on the region. By default the payload contains the updated entry value, but may be controlled by passing in a SpEL expression that uses the http://gemfire.docs.pivotal.io/latest/javadocs/japi/com/gemstone/gemfire/cache/EntryEvent.html[EntryEvent] as the evaluation context. 
 
 ==== Options
 
@@ -362,7 +362,7 @@ $$useLocator$$:: $$set to true if using a locator$$ *($$boolean$$, default: `fal
 //$source.gemfire
 
 ==== Example
-Use of the gemfire source requires an external process (or a separate stream) that creates or updates entries in a GemFire region configured for a cache server. Such events may feed an XD stream. To enable such a stream, the XD container must join a GemFire distributed client-server system as a client, creating a client region corresponding to an existing region on a cache server. The client region registers a cache listener via the Spring Integration GemFire inbound channel adapter. The client region and pool are configured for a subscription on all keys in the region.  
+Use of the gemfire source requires an external process (or a separate stream) that creates or updates entries in a GemFire region configured for a cache server. Such events may feed a Spring XD stream. To support such a stream, the Spring XD container must join a GemFire distributed client-server grid as a client, creating a client region corresponding to an existing region on a cache server. The client region registers a cache listener via the Spring Integration GemFire inbound channel adapter. The client region and pool are configured for a subscription on all keys in the region.  
 
 The following example creates two streams: One to write http messages to a Gemfire region named _Stocks_, and another to listen for cache events and record the updates to a file. This works with the Cache Server and sample configuration included with the Spring XD distribution:
 
@@ -387,6 +387,21 @@ $ cat /tmp/xd/output/gftest.out
 {"symbol":"FAKE","price":78}
 {"symbol":"FAKE","price":80}
 ----
+
+NOTE: The `useLocator` option is intended for integration with an existing GemFire installation in which the cache servers are configured to use locators in accordance with best practice. GemFire supports configuration of multiple locators (or direct server connections) and this is specified by supplying comma-delimited values for the `host` and `port` options. You may specify a single value for either of these options otherwise each value must contain the same size list. The following are examples are valid for multiple connection addresses:
+
+    gemfire --host=myhost --port=10334,10335
+    gemfire --host=myhost1,myhost2 --port=10334
+    gemfire --host=myhost1,myhost2,myhost3 --port=10334,10335,10336
+
+The last example creates connections to myhost1:10334, myhost2:10335, myhost3:10336
+
+NOTE: You may also configure default Gemfire connection settings for all gemfire modules in `config\modules.yml`:
+
+    gemfire:
+       useLocator: true
+       host: myhost1,myhost2
+       port: 10334
 
 TIP: If you are deploying on Java 7 or earlier and need to deploy more than 4 Gemfire modules be sure to increase the permsize of the singlenode or container.  i.e. JAVA_OPTS="-XX:PermSize=256m"  
 

@@ -885,7 +885,7 @@ The command line argument is the path of a Spring Data Gemfire configuration fil
 
 ==== Gemfire sinks
 
-There are 2 implementation of the gemfire sink: _gemfire-server_ and _gemfire-json-server_. They are identical except the latter converts JSON string payloads to a JSON document format proprietary to GemFire and provides JSON field access and query capabilities. If you are not using JSON, the gemfire-server module will write the payload using java serialization to the configured region. Both modules accept the same options.
+There are 2 implementations of the gemfire sink: _gemfire-server_ and _gemfire-json-server_. They are identical except the latter converts JSON string payloads to a JSON document format proprietary to GemFire and provides JSON field access and query capabilities. If you are not using JSON, the gemfire-server module will write the payload using java serialization to the configured region. Both modules accept the same options.
 
 //^sink.gemfire-server
 // DO NOT MODIFY THE LINES BELOW UNTIL THE CLOSING '//$sink.gemfire-server' TAG
@@ -901,7 +901,20 @@ $$useLocator$$:: $$indicates whether a locator is used to access the cache serve
 
 TIP: The `keyExpression`, as its name suggests, is a SpEL. Typically, the key value is derived from the payload. The default of `'<streamname>'` (mind the quotes), will overwrite the same entry for every message received on the stream.
 
-NOTE: The locator option is mostly intended for integration with an existing GemFire installation in which the cache servers are configured to use locators in accordance with best practice. While GemFire supports configuration of multiple locators for failover, this is currently not supported in XD. However, using a single virtual IP backed by hardware routers for failover has proven to be an effective and simpler alternative. 
+NOTE: The `useLocator` option is intended for integration with an existing GemFire installation in which the cache servers are configured to use locators in accordance with best practice. GemFire supports configuration of multiple locators (or direct server connections) and this is specified by supplying comma-delimited values for the `host` and `port` options. You may specify a single value for either of these options otherwise each value must contain the same size list. The following are examples are valid for multiple connection addresses:
+
+    gemfire-server --host=myhost --port=10334,10335
+    gemfire server --host=myhost1,myhost2 --port=10334
+    gemfire server --host=myhost1,myhost2,myhost3 --port=10334,10335,10336
+
+The last example creates connections to myhost1:10334, myhost2:10335, myhost3:10336
+
+NOTE: You may also configure default Gemfire connection settings for all gemfire modules in `config\modules.yml`:
+
+    gemfire:
+       useLocator: true
+       host: myhost1,myhost2
+       port: 10334
 
 ==== Example
 Suppose we have a JSON document containing a stock price:
@@ -924,9 +937,7 @@ You should see a message on STDOUT for the process running the GemFire server li
 
     INFO [LoggingCacheListener] - updated entry FAKE
 
-NOTE: In order to use locators you must add the `use-locator` to the active profile via server.yml or the spring.profiles_active environment variable. 
-
-TIP: If you are deploying on Java 7 or earlier and need to deploy more than 4 Gemfire modules be sure to increase the permsize of the singlenode or container. i.e. JAVA_OPTS="-XX:PermSize=256m".  
+TIP: If you are deploying on Java 7 or earlier and need to deploy more than 4 Gemfire modules, be sure to increase the permsize of the singlenode or container. i.e. JAVA_OPTS="-XX:PermSize=256m".  
 
 [[splunk-server]]
 === Splunk Server
