@@ -170,6 +170,18 @@ There are two `MessageHandler` implementations that you can choose from, `Subjec
 
 `SubjectMessageHandler` uses a single `SerializedSubject` to process messages that were received from the Message Bus.  This subject, downcast to Observable, is what is passed into the process method.  Using `SubjectMessageHandler` has the advantage that the state of the Observabale input stream can be shared across all the Message Bus dispatcher threads that are invoking `onNext`.  It has the disadvantage that the processing and consumption of the Observable output stream (that sends messages to the Message Bus) will execute serially on one of the dispatcher threads.  Note you can modify what thread the Observable output stream will use by calling `observeOn` before returning the output stream from your processor.
 
-`MultipleSubjectMessageHandler` uses multiple Subjects to perform processing.  A Spring Expression Language (SpEL) expression is used to map the incoming message to a specific Subject to use for processing.  Using `MultipleSubjectMessageHandler` has the advantage that it can use all Message Bus dispatcher threads.  It has the disadvantage in that each Observable input stream has its own state, which may not be desirable for certain types of aggregate calculations that should see all of the data.  A common partition expression to use is `T(java.lang.Thread).currentThread().getId()` so that a Subject will be created per thread.  The satisfies the contract to have single threaded access to a Subject.  Another interesting partition expression to use in the case of the Kafka Message Bus is `header['kafka_partition_id']`.  This will create a Subject per Kafka partition that represents an ordered sequence of events.  The XD Kafka Message Bus statically maps partitions to dispatcher threads to there is only single threaded access toa Subject.
+`MultipleSubjectMessageHandler` uses multiple Subjects to perform processing.  A Spring Expression Language (SpEL) expression is used to map the incoming message to a specific Subject to use for processing.  Using `MultipleSubjectMessageHandler` has the advantage that it can use all Message Bus dispatcher threads.  It has the disadvantage in that each Observable input stream has its own state, which may not be desirable for certain types of aggregate calculations that should see all of the data.  A common partition expression to use is `T(java.lang.Thread).currentThread().getId()` so that a Subject will be created per thread.  
+
+[source,xml]
+----
+
+    <bean name="messageHandler" class="org.springframework.xd.rxjava.MultipleSubjectMessageHandler">
+        <constructor-arg ref="messageProcessor"/>
+        <constructor-arg value="T(java.lang.Thread).currentThread().getId()"/>
+    </bean>
+
+----
+
+The satisfies the contract to have single threaded access to a Subject.  Another interesting partition expression to use in the case of the Kafka Message Bus is `header['kafka_partition_id']`.  This will create a Subject per Kafka partition that represents an ordered sequence of events.  The XD Kafka Message Bus statically maps partitions to dispatcher threads to there is only single threaded access toa Subject.
 
 
