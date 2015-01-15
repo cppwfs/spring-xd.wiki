@@ -4,13 +4,13 @@ ifndef::env-github[]
 endif::[]
 
 === Introduction
-This section will cover the integration with libraries and runtimes that perform data stream processing to create a XD processor module. Spring XD 1.1 M2 provides integration with Project Reactor's Stream API.  Integration with RxJava's Observable API and Spark's Streaming API is planned for version 1.1 RC1.  Creating a data stream processor in XD allows you to use a functional programming model to filter, transform and aggregate data in a very concise and performant way.  This section walks through implementing a custom processor module using each of these libraries.
+This section covers how to create a processor module that uses stream processing libraries and runtimes.module. Spring XD 1.1 RC1 provides integration with Project Reactor Stream, RxJava Observables, and Spark Streaming RRDs.  Creating a data stream processor in XD allows you to use a functional programming model to filter, transform and aggregate data in a very concise and performant way.  This section walks through implementing a custom processor module using each of these libraries.
 
 [[reactor-streams]]
 === Reactor Streams
 https://github.com/reactor/reactor[Project Reactor] provides a https://reactor.github.io/docs/api/2.0.0.M2/reactor/rx/Stream.html[Stream API] that is based on the http://www.reactive-streams.org/[Reactive Streams specification].  The specification was jointly developed by a twenty people from a dozen companies (Pivotal included) and has the goal of creating a standard for asynchronous stream processing with non-blocking back pressure on the JVM.  
 
-To implement a Stream based XD processor module you need to implement the XD interface `org.springframework.xd.reactor.Processor`
+To implement a Stream based processor module you need to implement the interface `org.springframework.xd.reactor.Processor`
 
 [source,java]
 ----
@@ -28,7 +28,7 @@ public interface Processor<I, O> {
 }
 ----
 
-Messages that are delivered on the XD Message Bus are accessed from the input Stream.  The return value is the output Stream that is the result of applying various operations to the input stream.  The content of the output Stream is sent to the message bus for consumption by other processors or sinks.
+Messages that are delivered on the Message Bus are accessed from the input Stream.  The return value is the output Stream that is the result of applying various operations to the input stream.  The content of the output Stream is sent to the message bus for consumption by other processors or sinks.
 
 Examples of operations you can perform on the Stream are map, flatMap, buffer, window, and reduce.  The parameterized data type can be a `org.springframework.messaging.Message`, `org.springframework.xd.tuple.Tuple`, `java.lang.Map` or any other POJO.  The following example uses the `Tuple` object to compute the average value of a measurement from a sample size of 5.
 
@@ -67,7 +67,7 @@ You can now create unit tests for the Processor module just as you would for any
     <bean id="messageProcessor" class="com.acme.MovingAverage"/>
 
 
-    <!-- The rest is boilerplate that XD 1.1 RC1 will avoid you having to provide -->
+    <!-- The following configuration uses the SyncDispatcherMessageHandler -->
 
     <int:channel id="input"/>
 
@@ -85,3 +85,91 @@ You can now create unit tests for the Processor module just as you would for any
 ----
 
 Examples of unit and integration testing a module are available in the https://github.com/spring-projects/spring-xd-samples/tree/master/reactor-moving-average[reactor sample project].  The sample project also shows how you can https://github.com/spring-projects/spring-xd/wiki/Modules#module-packaging[package] your module into a single jar and https://github.com/spring-projects/spring-xd/wiki/Creating-a-Processor-Module#register-the-module[upload] it to the admin server.
+
+[[rxjava-streams]]
+=== RxJava Streams
+RxJava provides the http://reactivex.io/RxJava/javadoc/rx/Observable.html[Observable API] that is based on the http://msdn.microsoft.com/en-us/data/gg577609.aspx[Reactive Extensions .NET library].
+
+To implement a Observable based XD processor module you need to implement the interface `org.springframework.xd.rxjava.Processor`
+
+[source,java]
+----
+public interface Processor<I,O> {
+
+    /**
+     * Process a stream of messages and return an output stream.  The input
+     * and output stream will be mapped onto receive/send operations on the message bus.
+     *
+     * @param inputStream Input stream the receives messages from the message bus
+     * @return Output stream of messages sent to the message bus
+     */
+    Observable<O> process(Observable<I> inputStream);
+}
+----
+
+Messages that are delivered on the Message Bus are accessed from the Observable input stream.  The return value is the Observable output stream that contains the results of applying various operation to the input stream.  The content of the output stream is sent to the message bus for consumption by other processors or sinks.
+
+Examples of operations you can perform on the Stream are map, flatMap, buffer, window, and reduce.  The parameterized data type can be a `org.springframework.messaging.Message`, `org.springframework.xd.tuple.Tuple`, `java.lang.Map` or any other POJO.  The following example uses the `Tuple` object to compute the average value of a measurement from a sample size of 5.
+
+[source,java]
+----
+import org.springframework.xd.rxjava.Processor;
+import org.springframework.xd.tuple.Tuple;
+import rx.Observable;
+
+import static com.acme.Math.avg;
+import static org.springframework.xd.tuple.TupleBuilder.tuple;
+
+public class MovingAverage implements Processor<Tuple, Tuple> {
+
+    @Override
+    public Observable<Tuple> process(Observable<Tuple> inputStream) {
+        return inputStream.map(tuple -> tuple.getDouble("measurement"))
+                .buffer(5)
+                .map(data -> tuple().of("average", avg(data)));
+    }
+}
+----
+You can now create unit tests for the Processor module as you would for any other Java class.  The module application context file can be in XML or in Java using a @Configuration class.  The XML version is shown below.
+
+[source,xml]
+----
+<beans xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+       xmlns:int="http://www.springframework.org/schema/integration"
+       xmlns="http://www.springframework.org/schema/beans"
+       xsi:schemaLocation="http://www.springframework.org/schema/integration 
+         http://www.springframework.org/schema/integration/spring-integration.xsd
+         http://www.springframework.org/schema/beans 
+	 http://www.springframework.org/schema/beans/spring-beans.xsd">
+
+
+    <bean id="messageProcessor" class="com.acme.MovingAverage"/>
+
+
+    <!-- Using a SubjectMessageHandler to share Observerable state across threads -->
+
+    <int:channel id="input"/>
+
+    <bean name="messageHandler" class="org.springframework.xd.rxjava.SubjectMessageHandler">
+        <constructor-arg ref="messageProcessor"/>
+    </bean>
+
+
+    <int:service-activator input-channel="input" ref="messageHandler"
+                           output-channel="output"/>
+
+    <int:channel id="output"/>
+
+</beans>
+----
+
+Examples of unit and integration testing a module are available in the https://github.com/spring-projects/spring-xd-samples/tree/master/rxjava-moving-average[reactor sample project].  The sample project also shows how you can https://github.com/spring-projects/spring-xd/wiki/Modules#module-packaging[package] your module into a single jar and https://github.com/spring-projects/spring-xd/wiki/Creating-a-Processor-Module#register-the-module[upload] it to the admin server.
+
+==== Scheduling
+There are two `MessageHandler` implementations that you can choose from, `SubjectMessageHandler` and `MultipleSubjectMessageHandler`.  
+
+`SubjectMessageHandler` uses a single `SerializedSubject` to process messages that were received from the Message Bus.  This subject, downcast to Observable, is what is passed into the process method.  Using `SubjectMessageHandler` has the advantage that the state of the Observabale input stream can be shared across all the Message Bus dispatcher threads that are invoking `onNext`.  It has the disadvantage that the processing and consumption of the Observable output stream (that sends messages to the Message Bus) will execute serially on one of the dispatcher threads.  Note you can modify what thread the Observable output stream will use by calling `observeOn` before returning the output stream from your processor.
+
+`MultipleSubjectMessageHandler` uses multiple Subjects to perform processing.  A Spring Expression Language (SpEL) expression is used to map the incoming message to a specific Subject to use for processing.  Using `MultipleSubjectMessageHandler` has the advantage that it can use all Message Bus dispatcher threads.  It has the disadvantage in that each Observable input stream has its own state, which may not be desirable for certain types of aggregate calculations that should see all of the data.  A common partition expression to use is `T(java.lang.Thread).currentThread().getId()` so that a Subject will be created per thread.  The satisfies the contract to have single threaded access to a Subject.  Another interesting partition expression to use in the case of the Kafka Message Bus is `header['kafka_partition_id']`.  This will create a Subject per Kafka partition that represents an ordered sequence of events.  The XD Kafka Message Bus statically maps partitions to dispatcher threads to there is only single threaded access toa Subject.
+
+
