@@ -7,14 +7,14 @@ endif::[]
 
 As outlined in the link:Modules#modules[modules] document, Spring XD currently supports four types of modules: source, sink, and processor for stream processing and job for batch processing.  This document walks through the creation of a custom source module.
 
-The first module in a link:Streams#streams[stream] is always a source. Source modules are built with Spring Integration. A module of type _source_ is responsible for producing messages on a channel named _output_. This message can then be consumed by the downstream modules in the stream. A source module is often fed data by an inbound channel adapter, configured with a poller.
+The first module in a link:Streams#streams[stream] is always a source. Source modules are built with Spring Integration and are responsible for producing messages originating from an external data source on its _output_ channel. These message can then be processed by the downstream modules in a stream. A source module is often fed data by a Spring Integration inbound channel adapter, configured with a poller.
 
 Spring Integration provides a number of adapters out of the box to integrate with various transports and data stores, such as JMS, File, HTTP, Web Services, Mail, and more. Typically, it is straightforward to create a source module using an existing inbound channel adapter.
 
-This describes how to create and register a source module using the http://docs.spring.io/spring-integration/reference/html/feed.html#feed-inbound-channel-adapter[Spring Integration Feed Inbound Channel Adapter]. The complete code for this example is in the https://github.com/spring-projects/spring-xd-samples/blob/master/rss-feed-source/[rss-feed-source] sample project.
+Here we walk through an example demonstrating how to create and register a source module using the http://docs.spring.io/spring-integration/reference/html/feed.html#feed-inbound-channel-adapter[Spring Integration Feed Inbound Channel Adapter]. The complete code for this example is in the https://github.com/spring-projects/spring-xd-samples/blob/master/rss-feed-source/[rss-feed-source] sample project.
 
 === Create the module Application Context file
-Configure the inbound channel adapter in a file called https://github.com/spring-projects/spring-xd-samples/blob/master/rss-feed-source/src/main/resources/config/spring-module.xml[spring-module.xml]:
+Configure the inbound channel adapter using an https://github.com/spring-projects/spring-xd-samples/blob/master/rss-feed-source/src/main/resources/config/spring-module.xml[xml] bean definition file in the `config` resource directory:
 
 [source,xml]
 ----
@@ -28,11 +28,11 @@ Configure the inbound channel adapter in a file called https://github.com/spring
 </beans>
 ----
 
-The adapter is configured to poll a feed at a fixed rate (e.g., every 5 seconds). Note that `auto-startup` is set to `false`. This is a requirement for Spring XD modules. When a stream is deployed, the Spring XD runtime will create and start the modules in the correct order to ensure that everything is initialized before the source starts streaming messages. When an RSS Entry is retreived, it will create a message with a `com.rometools.rome.feed.synd.SyndEntry` payload type and send it to a message channel called _output_. The name _output_ is a Spring XD convention indicating the module's output channel. Any messages on the output channel will be consumed by the downstream processor or sink in a stream used by this module.
+The adapter is configured to poll an RSS feed at a fixed rate (e.g., every 5 seconds). Note that `auto-startup` is set to `false`. This is a requirement for Spring XD modules. When a stream is deployed, the Spring XD runtime will create and start stream modules in reverse order to ensure that all modules are initialized before the source starts emiting messages. When an RSS Entry is retreived, it will create a message with a `com.rometools.rome.feed.synd.SyndEntry` payload type and send it to a message channel called _output_. The name _output_ is a Spring XD convention indicating the module's output channel. Any messages on the output channel will be consumed by the downstream processor or sink in a stream used by this module.
 
 The module is configurable so that it may pull data from any feed URL, such as `http://feeds.bbci.co.uk/news/rss.xml`. Spring XD will automatically register a PropertyPlaceholderConfigurer in the module's application context. These properties correspond to module options defined for this module (discussed below). Users supply option values when creating a link:Streams#streams[stream] using the DSL.
 
-Users must provide a _url_ option value when creating a stream that uses this source. The polling rate and maximum number of entries retrieved for each poll are also configurable and for these properties we should provide reasonable default values. In https://github.com/spring-projects/spring-xd-samples/blob/master/rss-feed-source/src/main/resources/config/spring-module.properties[spring-module.properties], you provide Module Option Metadata including a description, type, and optional default value, corresponding to each property. Module option metadata supports features like auto-completion in the Spring XD shell and option validation:
+Users must provide a _url_ option value when creating a stream that uses this source. The polling rate and maximum number of entries retrieved for each poll are also configurable and for these properties we should provide reasonable default values. The module's https://github.com/spring-projects/spring-xd-samples/blob/master/rss-feed-source/src/main/resources/config/spring-module.properties[properties] file in the `config` resource directory  contains link:ModuleOptionsMetadata[Module Options Metadata] including a description, type, and optional default value for each property. The metadata supports features like auto-completion in the Spring XD shell and option validation:
 
 ----
 options.url.description = the URL of the RSS feed
@@ -47,11 +47,11 @@ options.maxMessagesPerPoll.default = 100
 options.maxMessagesPerPoll.type = int
 ----
 
-Alternately, you can write a POJO to define the metadata. Using a Java class provides better validation along with additional features and requires that the class be packaged as part of the module.  See link:ModuleOptionsMetadata#module-options-metadata[Module Options Metadata] for more details.
+Alternately, you can write a link:ModuleOptionsMetadata#using-the-pojo-approach[POJO to define the metadata]. Using a Java class provides better validation along with additional features and requires that the class be packaged as part of the module.
 
 === Create a Module Project
 
-This section covers setup of a standalone project containing the module configuration and some code for testing the module. Create a project using maven and import it into an IDE such as STS, Eclipse, or IDEA. Take a look at the https://github.com/spring-projects/spring-xd-samples/blob/master/rss-feed-source/pom.xml[pom] file for this example. You will see it declares `spring-xd-module-parent` as its parent and declares a dependency on `spring-integration-feed` which provides the inbound channel adapter. The parent pom provides everything else you need. We also need to configure repositories to access the parent pom and any other dependencies. The required https://github.com/spring-projects/spring-xd-samples/blob/master/rss-feed-source/src/main/resources/config/spring-module.xml[spring-module.xml] containing the bean definitions and https://github.com/spring-projects/spring-xd-samples/blob/master/rss-feed-source/src/main/resources/config/spring-module.properties[spring-module.properties] files are located in `src\main\resources\config`. In this case, we have elected to use a custom transformer to convert the output of the feed inbound adapter to a JSON string. 
+This section covers the setup of a standalone link:Modules#creating-a-module-project[project] containing the module configuration and some code for testing the module. Create a project using maven and import it into an IDE such as STS, Eclipse, or IDEA. Take a look at the https://github.com/spring-projects/spring-xd-samples/blob/master/rss-feed-source/pom.xml[pom] file for this example. You will see it declares `spring-xd-module-parent` as its parent and declares a dependency on `spring-integration-feed` which provides the inbound channel adapter. The parent pom provides everything else you need. We also need to configure repositories to access the parent pom and any other dependencies. The required https://github.com/spring-projects/spring-xd-samples/blob/master/rss-feed-source/src/main/resources/config/spring-module.xml[xml] file containing the bean definitions and https://github.com/spring-projects/spring-xd-samples/blob/master/rss-feed-source/src/main/resources/config/spring-module.properties[properties] file are located in `src\main\resources\config`. In this case, we have elected to use a custom transformer to convert the output of the feed inbound adapter to a JSON string. 
 
 [source,xml]
 ----
@@ -120,11 +120,17 @@ public class FeedConfigurationTest {
 }
 ----
 
-The test will load an Application Context using our feed and test context files. It will fail if a item is not received on the output channel within 10 seconds.
-
+The test will load an Application Context using our feed and test context files. It will fail if a item is not received on the output channel within 10 seconds.e
 
 ==== Create an in-container test
-Now that you have verified that the module is basically correct, you can write a test to use it in a stream deployed to an embedded Spring XD container. The `spring-xd-module-parent` pom provides the necessary dependencies to write such a https://github.com/spring-projects/spring-xd-samples/blob/master/rss-feed-source/src/test/java/com/acme/FeedSourceModuleIntegrationTest.java[test]:
+Now that you have verified that the module is basically correct, you can write a test to use it in a stream deployed to an embedded Spring XD container. 
+
+[NOTE]
+====
+See link:Modules#testing-a-module[test a module] for some important tips abouts regarding in-container testing.
+====
+
+The `spring-xd-module-parent` pom provides the necessary dependencies to write such a https://github.com/spring-projects/spring-xd-samples/blob/master/rss-feed-source/src/test/java/com/acme/FeedSourceModuleIntegrationTest.java[test]:
 
 [source,java]
 ----
@@ -162,7 +168,9 @@ public class FeedSourceModuleIntegrationTest {
 }
 ----
 
-The above test configures an and starts embedded Spring XD runtime (SingleNodeApplication) to deploy a stream that uses the module under test. The `SingleNodeProcessingChainConsumer` can test a stream that does not include a sink. The chain itself provides an in-memory sink to access the stream's output directly. In this case, we use the chain to test the source in isolation. The above test is equivalent to deploying following stream definition:
+The above test configures an and starts embedded Spring XD runtime (SingleNodeApplication) to deploy a stream that uses the module under test. 
+
+The `SingleNodeProcessingChainConsumer` can test a stream that does not include a sink. The chain itself provides an in-memory sink to access the stream's output directly. In this case, we use the chain to test the source in isolation. The above test is equivalent to deploying following stream definition:
 
 ----
 feed --url='http://feeds.bbci.co.uk/news/rss.xml' > queue:aNamedChannel

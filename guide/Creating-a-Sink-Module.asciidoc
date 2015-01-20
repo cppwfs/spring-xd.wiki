@@ -7,15 +7,14 @@ endif::[]
 
 As outlined in the link:Modules#modules[modules] document, Spring XD currently supports four types of modules: source, sink, and processor for stream processing and job for batch procesing.  This document walks through implementing a custom sink module.
 
-The last module in a link:Streams#streams[stream] is always a sink. Sink modules are built with Spring Integration.  A _sink_ consumes messages on its _input_ channel and sends them to an external resource to terminate the stream.
+The last module in a link:Streams#streams[stream] is always a sink. A sink module is built with Spring Integration to consume messages on its _input_ channel and send them to an external resource to terminate the stream.
 
-Spring Integration provides a number of outbound channel adapters to integrate with various transports such as TCP, AMQP, JMS, Kafka, HTTP, web services, mail, or data stores such as file, Redis, MongoDB, JDBC, Splunk, Gemfire, and more. It is straightforward to create a sink module using an existing outbound channel adapters by writing just a single XML bean definition file. Such outbound channel adapters are typically used to integrate streams with legacy systems. Alternately, you may prefer to use a Java API to provide data to an external system. In this case, the sink can invoke a Java method using a http://docs.spring.io/spring-integration/docs/latest-ga/reference/html/messaging-endpoints-chapter.html#service-activator[Service Activator].  
+Spring Integration provides a number of outbound channel adapters to integrate with various transports such as TCP, AMQP, JMS, Kafka, HTTP, web services, mail, or data stores such as file, Redis, MongoDB, JDBC, Splunk, Gemfire, and more. It is straightforward to create a sink module using an existing outbound channel adapters. Such outbound channel adapters are typically used to integrate streams with external data stores or legacy systems. Alternately, you may need to invoke a third party Java API to provide data to an external system. In this case, the sink can easily invoke a Java method using a http://docs.spring.io/spring-integration/docs/latest-ga/reference/html/messaging-endpoints-chapter.html#service-activator[Service Activator].  
 
 Here, we will demonstrate step-by-step how to create and install a sink module using the Spring Integration http://docs.spring.io/spring-integration/reference/html/redis.html#redis-store-outbound-channel-adapter[Redis Store Outbound Channel Adapter].  The complete code for this example is https://github.com/spring-projects/spring-xd-samples/tree/master/redis-store-sink[redis-store-sink] sample project.
 
-
 === Create the module Application Context
-Configure the outbound channel adapter in the module bean definition file https://github.com/spring-projects/spring-xd-samples/blob/master/redis-store-sink/src/main/resources/config/spring-module.xml[spring-module.xml]:
+Configure the outbound channel adapter in an https://github.com/spring-projects/spring-xd-samples/blob/master/redis-store-sink/src/main/resources/config/spring-module.xml[xml bean definition] file under the `config` resource directoy:
 [source,xml]
 ----
 <beans ...>
@@ -43,7 +42,7 @@ By default, the adapter uses a _StringRedisTemplate_. Therefore, this module wil
 
 Spring XD will automatically register a PropertyPlaceholderConfigurer to your application context, so there is no need to declare one here. These properties correspond to module options defined for this module (discussed below). Users supply option values when creating a link:Streams#streams[stream] using the DSL. 
 
-In https://github.com/spring-projects/spring-xd-samples/blob/master/redis-store-sink/src/main/resources/config/spring-module.properties[spring-module.properties], you provide Module Option Metadata including a description, type, and optional default value, corresponding to each property. Module option metadata supports features like auto-completion in the Spring XD shell and option validation:
+The module's https://github.com/spring-projects/spring-xd-samples/blob/master/redis-store-sink/src/main/resources/config/spring-module.properties[properties] file in the `config` resource directory contains link:ModuleOptionsMetadata[Module Options Metadata] including a description, type, and optional default value for each property. The metadata supports features like auto-completion in the Spring XD shell and option validation:
 
 ----
 options.collection.description = the name of the list
@@ -61,12 +60,12 @@ options.port.type = java.lang.Integer
 
 Note that the _collection_ defaults to the stream name, referencing a common property provided by Spring XD.
 
-Alternately, you can write a POJO to define the metadata. Using a Java class provides better validation along with additional features and requires that the class be packaged as part of the module.  See link:ModuleOptionsMetadata#module-options-metadata[Module Options Metadata] for more details.
+Alternately, you can write a link:ModuleOptionsMetadata#using-the-pojo-approach[POJO to define the metadata]. Using a Java class provides better validation along with additional features and requires that the class be packaged as part of the module.
 
 === Create a module project
-This section covers creating the module as a standalone project containing some code to test the module. 
+This section covers creating the module as a standalone link:Modules#creating-a-module-project[project] containing some code to test the module. 
 
-Take a look at the https://github.com/spring-projects/spring-xd-samples/blob/master/redis-store-sink/pom.xml[pom] file for this example. You will see it declares `spring-xd-module-parent` as its parent and declares a dependency on `spring-integration-redis` which provides the outbound channel adapter. The parent pom provides everything else you need. We also need to configure repositories to access the parent pom and any other dependencies. The required https://github.com/spring-projects/spring-xd-samples/blob/master/redis-store-sink/src/main/resources/config/spring-module.xml[spring-module.xml] containing the bean definitions and https://github.com/spring-projects/spring-xd-samples/blob/master/redis-store-sink/src/main/resources/config/spring-module.properties[spring-module.properties] files are located in `src\main\resources\config`.
+Take a look at the https://github.com/spring-projects/spring-xd-samples/blob/master/redis-store-sink/pom.xml[pom] file for this example. You will see it declares `spring-xd-module-parent` as its parent and declares a dependency on `spring-integration-redis` which provides the outbound channel adapter. The parent pom provides everything else you need. We also need to configure repositories to access the parent pom and any other dependencies. The https://github.com/spring-projects/spring-xd-samples/blob/master/redis-store-sink/src/main/resources/config/spring-module.xml[xml] file containing the bean definitions and the https://github.com/spring-projects/spring-xd-samples/blob/master/redis-store-sink/src/main/resources/config/spring-module.properties[properties] file are located in `src\main\resources\config`.
 
 ==== Create the Spring integration test
 The main objective of the test is to ensure that messages are stored in a Redis list once the module's Application Context is loaded. In order to test the module stand-alone, we need to enhance the module context with property values and a RedisTemplate to retrieve the stored messages.

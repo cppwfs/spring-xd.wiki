@@ -37,43 +37,50 @@ Sources, processors, and sinks are built using http://spring.io/spring-integrati
 
 For example, take a look at the https://github.com/spring-projects/spring-xd/blob/master/modules/source/file/config/file.xml[file source] which simply polls a directory using a file inbound adapter and https://github.com/spring-projects/spring-xd/blob/master/modules/sink/file/config/file.xml[file sink] which appends an incoming message payload to a file using a file outbound adapter. On the surface, there is nothing special about these components. They are plain old Spring XML bean definition files.
 
-Upon closer inspection, you will notice that modules adhere to some important conventions. For one thing, the file name is the module name. Also note the input and output channels are always named  _input_ and _output_, in keeping with the KISS principle (let us know if you come up with some simpler names). These bean definitions are required to bind the module's channels to the Spring XD message transport.
+Notice that modules adhere to an important convention: The input and output channels are always named _input_ and _output_, in keeping with the KISS principle (let us know if you come up with some simpler names). The Spring XD runtime uses these names to bind these channels to the message transport.
 
 [[module-packaging]]
 ==== Module Packaging
 
-A module is a packaged component containing artifacts used to create a Spring application context. In this respect, the concept may be extended for purposes other than stream processing. The module types mentioned above (source, processor, sink, and job) are specific to Spring XD but other module types are envisioned. 
+A module is a packaged component containing artifacts used to create a Spring application context. In general, a module is not aware of its runtime environment. Each module's application context is configured and connected to other modules via Plugins in order to support distributed processing. In this respect, modules may potentially be applied to purposes other than stream processing. The module types described here (source, processor, sink, and job) are specific to Spring XD, but the Module type is designed to act as a core component of any micro-service architecture built with Spring.
 
-Conceptually, a Module is analogous to a _war_ file in Servlet container. The Spring XD container configures and starts a module when it is deployed (deploying a module in Spring XD terms is activating a module instance for processing, not to be confused with deploying a web application in Servlet container). Following the _war_ analogy, a module has it's own class loader to load resources provided by the module (e.g, in its _lib_ directory). Another feature in common with Servlet containers is that web applications are installed in a configured location and adhere to a standard packaging structure. Artifacts may be provided either within an expanded directory tree containing the packaged contents or as a single archive file. Spring XD modules work the same way. Packaging a Spring XD module has evolved significantly as new features have been added to support module development. Additionally, Spring XD is designed to abstract module implementation specifics in anticipation of alternate programming models which will further simplify module development. This evolution has resulted in some flexibility with respect to specific artifacts. However, the packaging structure for a module is well defined:
+Physically, a Module is somewhat analogous to a _war_ file in Servlet container. The Spring XD container configures and starts a module when it is deployed. Deploying a module in Spring XD terms means activating an instance for processing, not to be confused with deploying a web application in Servlet container. Consistent with the _war_ analogy, a module has it's own class loader to load resources provided by the module, notably the files found in its _config_ in its _lib_ directories. Another feature in common with a war file is that web applications are installed in a configured location and conform to a standard layout. Artifacts are installed in a known location, either in expanded form or as a single archive file. Spring XD modules work the same way. Spring XD module layout has evolved significantly as new features have been added to support custom module development. This evolution has generally led to increased flexibility with respect to individual artifacts. However, the module's packaging structure is well defined:
 
 ----
 <module_name>
       ├── <local class files and resources, e.g. com/acme/....>
       ├── config
-      │   ├── ['spring-module' | <module-name>].properties
-      │   └── ['spring-module' | <module-name>].xml (optional)
+      │   ├── <any-name>.properties
+      │   └── <any-name>.[xml | groovy] (optional)
       ├── lib
       │   ├── <dependent libraries not already in Spring XD class path (xd/lib)>
       │  
 ----
 
-For historical reasons, all modules included with Spring XD distribution are provided in expanded form and are commonly configured using XML bean definition files (`<module-name>.xml`) and property files (`<module-name>.properties`>. This is subject to change, meanwhile, the out-of-the-box modules provide copious examples of module configuration and packaging. 
+For historical reasons, all modules included with Spring XD distribution are provided in expanded form and are commonly configured using XML bean definition files (`<module-name>.xml`) and property files (`<module-name>.properties`>. This is subject to change as this convention is no longer required. Meanwhile the out-of-the-box modules provide copious examples of module configuration and packaging. 
 
 A module's contents typically includes:
 
-* *Application context configuration:* If either _config/<module_name>.xml_, or _config/<module_name>.groovy_ are present, this will be loaded by an http://docs.spring.io/spring/docs/current/javadoc-api/org/springframework/beans/factory/xml/XmlBeanDefinitionReader.html[XmlBeanDefinitionReader] or http://docs.spring.io/spring/docs/current/javadoc-api/org/springframework/beans/factory/groovy/GroovyBeanDefinitionReader.html[GroovyBeanDefinitionReader] to configure the application context. If using an @Configuration class, neither of these files should be present.
-* *Module properties file:* If the module declares options, the properties file may include an _options_class_ property containing the fully qualified class name of a Module Options Metadata class or in-line Module Option descriptors (see <<module-options,Module Options>> below). If no configuration resource is present, Spring XD will look for a _base_packages_ property providing a comma delimited list of package names to enable Spring component scanning for the module.
-* *Custom code:* 
-Any root level _.class_ files packaged as in a typical jar file. This could include an @Configuration class and any classes need to create or use beans defined by the module. 
+* *Application context configuration:* If either _config/<any_name>.xml_, or _config/<any_name>.groovy_ are present, this will be loaded by an http://docs.spring.io/spring/docs/current/javadoc-api/org/springframework/beans/factory/xml/XmlBeanDefinitionReader.html[XmlBeanDefinitionReader] or http://docs.spring.io/spring/docs/current/javadoc-api/org/springframework/beans/factory/groovy/GroovyBeanDefinitionReader.html[GroovyBeanDefinitionReader] to configure the application context. If using an @Configuration class, neither of these files should be present. 
+* *Module properties file:* If the module declares options (e.g. property placeholders whose values must be supplied for each instance when creating a stream), the properties file _config/<any_name>.properties_ may provide an _options_class_ property containing the fully qualified class name of a Module Options Metadata class. Alternately the properties file may provide in-line Module Option descriptors (see <<module-options,Module Options>> below).
+
+[NOTE]
+====
+As of Spring XD 1.1, the names of the module's bean definition resource (xml or groovy) and properties file are arbitrary. This provides additional flexibilty over requiring a conventional file name, as has been the case in prior releases. Now the top level `config` directory is the convention. This carries the constraint that no other similar file types may be present in config. Multiple xml, groovy, or properties files matching the pattern, for example, `config/*.xml` will result in an exception. If you want to combine bean definitions from multiple resources, you may use `import` declarations and the imported resources must be somewhere else in the module's class path. This may be a subdirectory of `config` or any other arbitrary location.
+====
+If no configuration resource (`config/*.xml` or `config/*.groovy`) is present, Spring XD will expect a _base_packages_ property containing a comma delimited list of package names to enable Spring component scanning scoped to the module.
+
+* *Custom code:*
+Any root level _.class_ files packaged as in a typical jar file. This could include an @Configuration class and dependent classes defined by the module. 
+
 * *Dependent jar files:* 
-Any required runtime dependencies that are not already in the Spring XD class path (_$XD_INSTALL_DIR/xd/lib_) must be provided in the module's _/lib_ directory.
+Any required runtime dependencies that are not already present in the Spring XD class path (_$XD_INSTALL_DIR/xd/lib_) must be provided in the module's _/lib_ directory.
 
-As mentioned previously, a Spring XD module can be installed as an expanded directory tree or an archive. If the module requires dependent jars, which is the common case, it may be packaged as an http://stackoverflow.com/questions/11947037/what-is-an-uber-jar[uberjar], compatible with Spring Boot, and conforming to the above structure.  
-
+As mentioned previously, a Spring XD module can be installed as an expanded directory tree or an archive. If the module requires dependent jars, which is the typical case, it may be packaged as an http://stackoverflow.com/questions/11947037/what-is-an-uber-jar[uberjar] compatible with Spring Boot, and conforming to the above structure. The next section describes Spring XD's support for module packaging and development.
 
 [[creating-a-module-project]]
 ==== Creating a Module Project
-Spring XD 1.1.x provides support for creating a module project with Maven. Start by setting the parent to `spring-xd-module-parent` in your `pom.xml`:
+Spring XD 1.1.x provides support for creating a module project to test and package the module with Maven. Start by setting the parent to `spring-xd-module-parent` in your `pom.xml`:
 
 [source,xml]
 ----
@@ -86,17 +93,17 @@ Spring XD 1.1.x provides support for creating a module project with Maven. Start
 
 [NOTE]
 ====
-If your module has no internal dependencies, a plain old jar file conforming to the above structure will work. In this case, there is no need to use the parent pom, but you should add a dependency on `spring-xd-dirt` and a test dependency on `spring-xd-test`
+If your module has no internal dependencies, a plain old jar file conforming to the module packaging structure above will work. In this case, you may still benefit from using the parent pom to inherit common dependencies and automate tasks critical to in-container testing. An example of such a module project that does not use the parent pom is https://github.com/spring-projects/spring-xd-samples/blob/master/tweet-transformer-processor/pom.xml[here].
 ====
 
-This provides the necessary Spring XD libraries to compile and test the module and provides support for packaging your module as an uber-jar, using the http://docs.spring.io/spring-boot/docs/current/reference/html/build-tool-plugins-maven-plugin.html[Spring Boot Maven Plugin]. As described in the above sections, the module must include any dependencies that are not already provided by the Spring XD container. These are loaded at runtime by the module class loader. Additionally, the module should typically not include libraries that are already on the Spring XD class path, as this can result in version conflicts and other class loading issues. The parent pom configures the boot plugin with the `MODULE` layout and is configured to exclude `spring-xd-dirt` and all of its transitive dependencies, so you don't have to worry about it. There are two basic rules:
+The parent provides the necessary Spring XD libraries to compile and test the module and provides support for packaging your module as an uber-jar, using the http://docs.spring.io/spring-boot/docs/current/reference/html/build-tool-plugins-maven-plugin.html[Spring Boot Maven Plugin]. As described in the above sections, the module must include any dependencies that are not already provided by the Spring XD container. These are loaded at runtime by the module class loader when the module is deployed. Missing jars in the module's lib directory will result in the dreaded `ClassDefNotFoundException`. Additionally, the module should typically not export different versions of libraries which are already on the Spring XD class path, as this can result in version conflicts and related class loading issues. The parent pom configures the boot plugin with the `MODULE` layout and is configured to exclude any artifacts that are provided by Spring XD (which covers quite a lot). So you don't have to worry about it. There are two basic rules:
 
-* The `MODULE` layout ensures `provided` dependencies will not be included in the uber-jar. The parent pom declares `spring-xd-dirt` as a provided dependency, as some of it's classes are needed for module development.
-* Any compile dependencies, transitive or declared for the module will be excluded from the uber-jar if they are also `spring-xd-dirt` dependencies.
+* The `MODULE` layout ensures `provided` dependencies will not be included in the uber-jar. The parent pom declares `spring-xd-dirt` as a provided dependency, as some of its classes are needed for module development.
+* Any compile dependencies, transitive or declared for the module will be excluded from the uber-jar if they are also Spring XD runtime dependencies.
 
 [NOTE]
 ====
-In rare cases, it may be necessary to override the exclusions. For example, if your module requires a different version of library that is on the Spring XD class path, you can override the boot maven plugin configuration in your pom, like so:
+In rare cases, it may be necessary to override the default exclusions. For example, if your module requires a different version of library that is on the Spring XD class path, you can override the boot maven plugin configuration in your pom, like so:
 
 [source, xml]
 ----
@@ -142,6 +149,21 @@ The parent pom declares dependencies on `spring-xd-dirt` and `spring-xd-test` wh
 * Java defined link:ModuleOptionsMetadata#module-options-metadata[Module Options Metadata]
 * In-container module testing - start an embedded single node container, deploy your module and validate the results.
 
+[[testing-a-module]]
+==== Testing a Module Project
+
+The sections link:Creating-A-Source-Module[Creating a Source Module], link:Creating-A-Processor-Module[Creating a Processor Module], link:Creating-A-Sink-Module[Creating a Sink Module], and link:Creating-A-Job-Module[Creating a Job Module] each reference working examples of custom module projects including in-container tests.
+
+[NOTE]
+====
+As of Spring XD 1.1.x, the Spring XD message transport is loaded dynamically from a location given by $XD_HOME$/lib/messagebus/<transport>, according to the configured transport. This avoids having unnecessary dependencies on Spring XD's class path corresponding to unused transports. Thus, the embedded single node container used for testing modules must load the message bus libraries from the above location (typically local transport). The `spring-xd-module-parent` pom sets XD_HOME to ${project.basedir} and copies the local message bus jars to ${project.basedir}/lib to enable in-container tests in maven. However, if you write such a test in your IDE and it fails with an exception message about not finding a message bus implementation, run
+----
+$mvn process-resources
+----
+to install the local message bus. Currently testing modules for additional transports from a standalone module project is not supported out of the box.
+====
+
+
 To build the module:
 ----
 $mvn package
@@ -149,7 +171,7 @@ $mvn package
 
 [NOTE]
 ====
-Spring XD does not parse any embedded version in the jar name, a la Maven. `myModule-v1.jar` resolves to module named `myModule-v1`.  In addition, we strongly recommend that you name your module configuration files using the new convention, `spring-module` instead of the original `<module-name>` convention. This allows you to install the module under a different name.
+Spring XD does not parse any embedded version in the jar name, a la Maven. `myModule-v1.jar` resolves to module named `myModule-v1`.
 ====  
 
 See the https://github.com/spring-projects/spring-xd-samples/tree/master/si-dsl-module[si-dsl-module example] for a complete working example.
@@ -173,12 +195,15 @@ A http://docs.spring.io/spring-xd/docs/current/api/org/springframework/xd/module
 
 All modules included with Spring XD out-of-the-box are located in the  _xd/modules_ directory where Spring XD is installed. The Module Registry organizes modules by type in corresponding sub-directories, so a directory listing will look something like:
 
-      modules/job
-      modules/processor
-      modules/sink
-      modules/source
+----
+modules
+      ├── job
+      ├── processor
+      ├── sink
+      ├── source
+----
 
-Spring XD provides a strategy interface http://docs.spring.io/spring-xd/docs/current/api/org/springframework/xd/dirt/module/ModuleRegistry.html[ModuleRegistry] used to locate a module of a given name and type. Currently Spring XD provides a ResourceModuleRegistry which is configured to locate modules in the following locations in this order:
+Spring XD provides a strategy interface http://docs.spring.io/spring-xd/docs/current/api/org/springframework/xd/dirt/module/ModuleRegistry.html[ModuleRegistry] used to locate a module of a given name and type. Currently Spring XD implements a ResourceModuleRegistry which is configured to locate modules in the following locations in this order:
 
 * The file path given by `xd.module.home` (`${xd.home}/modules` by default)      
 * `classpath:/modules/`  (Spring XD does not provide any module definitions here)

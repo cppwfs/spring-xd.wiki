@@ -7,9 +7,9 @@ endif::[]
 
 As outlined in the link:Modules#modules[modules] document, Spring XD currently supports four types of modules: source, sink, and processor for stream processing and job for batch processing.  This document walks through implementing a custom processor module.
 
-One or more processors can be included in a link:Streams#streams[stream] definition to modify the data as it passes between the initial source and the destination sink. The link:Architecture#architecture[architecture] section covers the basics of stream processing.  Processor modules provided out of the box are covered in the link:Processors#processors[processors] section.
+One or more processors can be included in a link:Streams#streams[stream] definition to modify the data as it passes on its way from the source to the sink. The link:Architecture#architecture[architecture] section covers the basics of stream processing. Processor modules provided out of the box are covered in the link:Processors#processors[processors] section.
 
-Here we'll look at how to create a simple processor module from scratch. This module will extract the `text` field from input messages from from a `twittersearch` source. The steps are essentially the same regardless of the module's functionality. Note that Spring XD can already perform this type of transformation without a custom module. Rather than using the built-in functionality, we will implement a custom processor and wire it up using Spring Integration. The complete code for this example is https://github.com/spring-projects/spring-xd-samples/tree/master/tweet-transformer-processor[here].
+Here we'll look at how to create a simple processor module from scratch. This module will extract the `text` field from input messages from from a `twittersearch` source. The steps are essentially the same regardless of the module's functionality. Note that Spring XD can perform this type of transformation without requiring a custom module. Rather than using the built-in functionality, we will implement a custom processor and wire it up with Spring Integration. The complete code for this example is https://github.com/spring-projects/spring-xd-samples/tree/master/tweet-transformer-processor[here].
 
 === Write the Transformer Code
 
@@ -44,7 +44,7 @@ public class TweetTransformer {
 
 === Create the module Application Context File
 
-Create the following file as _spring-module.xml_:
+Create the following file as _spring-module.xml_ in the `config` resource directory:
 
 [source,xml]
 ----
@@ -125,7 +125,7 @@ class TweetTransformer {
 }
 ----
 
-To use @Configuration, you must also tell Spring XD which packages to scan in `spring-module.properties`:
+To use @Configuration, you must also tell Spring which packages to scan in the module's properties file `spring-module.properties`:
 
 ----
 base_packages=my.custom.transformer
@@ -133,7 +133,12 @@ base_packages=my.custom.transformer
 
 === Write a Test
 
-Writing a test to deploy the module in an embedded single node container requires the `spring-xd-dirt` and `spring-xd-test` libraries and a few other things. See the project https://github.com/spring-projects/spring-xd-samples/blob/master/tweet-transformer-processor/pom.xml[pom] or the https://github.com/spring-projects/spring-xd-samples/blob/master/tweet-transformer-processor/build.gradle[gradle] build script for details. The following code snippets are from https://github.com/spring-projects/spring-xd-samples/blob/master/tweet-transformer-processor/src/test/java/my/custom/transformer/TweetTransformerIntegrationTest.java[TweetTransformerIntegrationTest] :
+Writing a test to deploy the module in an embedded single node container requires the `spring-xd-dirt` and `spring-xd-test` libraries and a few other things. See the project https://github.com/spring-projects/spring-xd-samples/blob/master/tweet-transformer-processor/pom.xml[pom] or the https://github.com/spring-projects/spring-xd-samples/blob/master/tweet-transformer-processor/build.gradle[gradle] build script for details. The following code snippets are from https://github.com/spring-projects/spring-xd-samples/blob/master/tweet-transformer-processor/src/test/java/my/custom/transformer/TweetTransformerIntegrationTest.java[TweetTransformerIntegrationTest] 
+
+[NOTE]
+====
+See link:Modules#testing-a-module[test a module] for some important tips abouts regarding in-container testing.
+====
 
 First we start the SingleNodeApplication and register the module under test by adding a `SingletonModuleRegistry` providing the module name and type. This looks in the root classpath by default, so will find the module configuration in https://github.com/spring-projects/spring-xd-samples/tree/master/tweet-transformer-processor/src/main/resources/config[src/main/resources/config]. `SingleNodeIntegrationTestSupport` provides programmatic access to major beans in the Admin and Container application contexts, as well as the contexts themselves.
 
