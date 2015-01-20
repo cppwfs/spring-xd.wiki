@@ -67,11 +67,12 @@ You can now create unit tests for the Processor module just as you would for any
     <bean id="messageProcessor" class="com.acme.MovingAverage"/>
 
 
-    <!-- The following configuration uses the SyncDispatcherMessageHandler -->
+    <!-- Using a BroadcastMessageHandler to share Stream state across threads -->
+
 
     <int:channel id="input"/>
 
-    <bean name="messageHandler" class="org.springframework.xd.reactor.SynchronousDispatcherMessageHandler">
+    <bean name="messageHandler" class="org.springframework.xd.reactor.BroadcastMessageHandler">
         <constructor-arg ref="messageProcessor"/>
     </bean>
 
@@ -85,6 +86,25 @@ You can now create unit tests for the Processor module just as you would for any
 ----
 
 Examples of unit and integration testing a module are available in the https://github.com/spring-projects/spring-xd-samples/tree/master/reactor-moving-average[reactor sample project].  The sample project also shows how you can https://github.com/spring-projects/spring-xd/wiki/Modules#module-packaging[package] your module into a single jar and https://github.com/spring-projects/spring-xd/wiki/Creating-a-Processor-Module#register-the-module[upload] it to the admin server.
+
+==== Scheduling
+There are two `MessageHandler` implementations that you can choose from, 'BroadcastMessageHandler` and `MultipleBroadcastMessageHandler`.
+
+`BroadcastMessageHandler` uses a single `SerializedBroadcaster` to process messages that were received from the Message Bus.  This broadcaster, downcast to `Stream`, is what is passed into the process method.  Using `BroadcastMessageHandler` has the advantage that the state of the input stream can be shared across all the Message Bus dispatcher threads that are invoking `onNext`.  It has the disadvantage that the processing and consumption of the output stream (that sends messages to the Message Bus) will execute serially on one of the dispatcher threads.  Note you can modify what thread the Observable output stream will use by calling `observeOn` before returning the output stream from your processor.
+
+`MultipleBroadcasterMessageHandler` uses multiple Streams to perform processing.  A Spring Expression Language (SpEL) expression is used to map the incoming message to a specific Stream to use for processing.  Using `MultipleBroadcasterMessageHandler` has the advantage that it can use all Message Bus dispatcher threads.  It has the disadvantage in that eachinput stream has its own state, which may not be desirable for certain types of aggregate calculations that should see all of the data.  A common partition expression to use is `T(java.lang.Thread).currentThread().getId()` so that a Stream will be created per thread. 
+
+[source,xml]
+----
+
+    <bean name="messageHandler" class="org.springframework.xd.reactor.MultipleBroadcasterMessageHandler">
+        <constructor-arg ref="messageProcessor"/>
+        <constructor-arg value="T(java.lang.Thread).currentThread().getId()"/>
+    </bean>
+
+----
+
+This satisfies the contract to have single threaded access to a Stream.  Another interesting partition expression to use in the case of the Kafka Message Bus is `header['kafka_partition_id']`.  This will create a Stream per Kafka partition that represents an ordered sequence of events.  The XD Kafka Message Bus statically maps partitions to dispatcher threads to there is only single threaded access to a Stream.
 
 [[rxjava-streams]]
 === RxJava Streams
@@ -168,9 +188,10 @@ Examples of unit and integration testing a module are available in the https://g
 ==== Scheduling
 There are two `MessageHandler` implementations that you can choose from, `SubjectMessageHandler` and `MultipleSubjectMessageHandler`.  
 
-`SubjectMessageHandler` uses a single `SerializedSubject` to process messages that were received from the Message Bus.  This subject, downcast to Observable, is what is passed into the process method.  Using `SubjectMessageHandler` has the advantage that the state of the Observabale input stream can be shared across all the Message Bus dispatcher threads that are invoking `onNext`.  It has the disadvantage that the processing and consumption of the Observable output stream (that sends messages to the Message Bus) will execute serially on one of the dispatcher threads.  Note you can modify what thread the Observable output stream will use by calling `observeOn` before returning the output stream from your processor.
+`SubjectMessageHandler` uses a single `SerializedSubject` to process messages that were received from the Message Bus.  This subject, downcast to `Observable`, is what is passed into the process method.  Using `SubjectMessageHandler` has the advantage that the state of the Observabale input stream can be shared across all the Message Bus dispatcher threads that are invoking `onNext`.  It has the disadvantage that the processing and consumption of the output stream (that sends messages to the Message Bus) will execute serially on one of the dispatcher threads.
 
 `MultipleSubjectMessageHandler` uses multiple Subjects to perform processing.  A Spring Expression Language (SpEL) expression is used to map the incoming message to a specific Subject to use for processing.  Using `MultipleSubjectMessageHandler` has the advantage that it can use all Message Bus dispatcher threads.  It has the disadvantage in that each Observable input stream has its own state, which may not be desirable for certain types of aggregate calculations that should see all of the data.  A common partition expression to use is `T(java.lang.Thread).currentThread().getId()` so that a Subject will be created per thread.  
+
 
 [source,xml]
 ----
@@ -182,6 +203,7 @@ There are two `MessageHandler` implementations that you can choose from, `Subjec
 
 ----
 
-The satisfies the contract to have single threaded access to a Subject.  Another interesting partition expression to use in the case of the Kafka Message Bus is `header['kafka_partition_id']`.  This will create a Subject per Kafka partition that represents an ordered sequence of events.  The XD Kafka Message Bus statically maps partitions to dispatcher threads to there is only single threaded access toa Subject.
+This satisfies the contract to have single threaded access to a Subject.  Another interesting partition expression to use in the case of the Kafka Message Bus is `header['kafka_partition_id']`.  This will create a Subject per Kafka partition that represents an ordered sequence of events.  The XD Kafka Message Bus statically maps partitions to dispatcher threads to there is only single threaded access to a Subject.
+
 
 
