@@ -205,7 +205,7 @@ xd>stream create --name aggregatedEvents --definition "tap:job:myHttpJob >log" -
 xd>job launch myHttpJob
 ----
 
-**Note:** The syntax for the tap that receives the aggregated events is: `tap:job:<job-name>`
+NOTE: The syntax for the tap that receives the aggregated events is: `tap:job:<job-name>`
 
 
 In the logging output of the container you should see something like the following when the job completes (with the aggregated events 
@@ -225,7 +225,7 @@ xd>job create --name myHttpJob --definition "httpJob" --deploy
 xd>stream create --name jobExecutionEvents --definition "tap:job:myHttpJob.job >log" --deploy
 xd>job launch myHttpJob
 ----
-**Note:** The syntax for the tap that receives the job execution events is: `tap:job:<job-name>.job`
+NOTE: The syntax for the tap that receives the job execution events is: `tap:job:<job-name>.job`
 
 In the logging output of the container you should see something like the following when the job completes
 ----
@@ -242,7 +242,7 @@ xd>job create --name myHttpJob --definition "httpJob" --deploy
 xd>stream create --name stepExecutionEvents --definition "tap:job:myHttpJob.step >log" --deploy
 xd>job launch myHttpJob
 ----
-**Note:** The syntax for the tap that receives the step execution events is: `tap:job:<job-name>.step`
+NOTE: The syntax for the tap that receives the step execution events is: `tap:job:<job-name>.step`
 
 In the logging output of the container you should see something like the following when the job completes
 ----
@@ -265,7 +265,7 @@ xd>job launch myHttpJob
 
 ----
 
-**Note:** The syntax for the tap that receives the item events: `tap:job:<job-name>.item`,for skip events: `tap:job:<job-name>.skip` and for chunk events: `tap:job:<job-name>.chunk`
+NOTE: The syntax for the tap that receives the item events: `tap:job:<job-name>.item`,for skip events: `tap:job:<job-name>.skip` and for chunk events: `tap:job:<job-name>.chunk`
 
 ==== To disable the default listeners
 
@@ -282,7 +282,7 @@ Following example illustrates the selection of job and step execution listeners 
 xd>job create --name myHttpJob --definition "httpJob --listeners=job,step" --deploy
 
 ----
-**Note:** 
+NOTE: 
 List of options are: job, step, item, chunk and skip
 The aggregated channel is registered if at least one of these default listeners are enabled.
 
@@ -307,22 +307,10 @@ xd:> job undeploy helloSpringXD
 
 Spring XD comes with several batch import and export modules. You can run them out of the box or use them as a basis for building your own custom modules.
 
-==== Note HDFS Configuration
+==== Note regarding HDFS Configuration
 
 To use the hdfs based jobs below, XD needs to have append enabled for hdfs.
 Update the hdfs-site.xml with the following settings:
-
-===== For Hadoop 1.x
-
-[source,xml]
-----   
-    <property>
-      <name>dfs.support.broken.append</name>
-      <value>true</value>
-    </property>
-----
-
-===== For Hadoop 2.x
 
 [source,xml]
 ----
@@ -331,6 +319,7 @@ Update the hdfs-site.xml with the following settings:
         <value>true</value>
     </property>
 ----
+
 ==== Poll a Directory and Import CSV Files to HDFS (`filepollhdfs`)
 
 This module is designed to be driven by a stream polling a directory. It imports data from CSV files and requires that you supply a list of named columns for the data using the `names` parameter. For example:
@@ -508,6 +497,16 @@ Launch the job using:
 ----
 xd:> job launch myjob
 ----
+
+If you want to partition your job across multiple XD containers you can provide the `partitionColumn` and `partitions` option. When the job is launched the partitioner will query the database for the range of values and evenly divie the load between the partitions. This assumes that there is an even distribution of column values in the table. When using the partitioning support you must also use the `tableName` and `columns` options instead of the `sql` option. This is so the partitioner can construct the queries with the appropriate where clauses for the different partitions.
+
+An example of a partitioned job could look like this:
+
+----
+xd:> job create partitionedJob --definition "jdbchdfs --columns='id,col1,col2' --tableName=some_table --partitionColumn=id --partitions=4" --deploy
+----
+
+NOTE: When using the partitioning support you can not use the `sql` option. Use `tableName` and `columns` instead.
 
 //^job.jdbchdfs
 // DO NOT MODIFY THE LINES BELOW UNTIL THE CLOSING '//$job.jdbchdfs' TAG
@@ -704,7 +703,7 @@ xd:>job launch --name sqoopExport1
 
 Here we rely on the connection options to default to the same database used for the batch repository. Note that Sqoop requires that the table to export data into must already exist.
 
-*Note:* If your Sqoop args are more complex, as is the case when you provide a query expression or a where clause, then you will need to use escaping for double quotes used within the `--args` option. A quick example of using a where clause:
+NOTE: If your Sqoop args are more complex, as is the case when you provide a query expression or a where clause, then you will need to use escaping for double quotes used within the `--args` option. A quick example of using a where clause:
 
 ----
 job create sqoopComplexArgs1 --definition "sqoop --command=import --args='--table MYFILES --where \"ID < 390000\" --target-dir /user/xduser/TEST --split-by ID'"
