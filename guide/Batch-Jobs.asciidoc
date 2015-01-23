@@ -205,8 +205,7 @@ xd>stream create --name aggregatedEvents --definition "tap:job:myHttpJob >log" -
 xd>job launch myHttpJob
 ----
 
-NOTE: The syntax for the tap that receives the aggregated events is:+
- `tap:job:<job-name>`
+**Note:** The syntax for the tap that receives the aggregated events is: `tap:job:<job-name>`
 
 
 In the logging output of the container you should see something like the following when the job completes (with the aggregated events 
@@ -226,8 +225,8 @@ xd>job create --name myHttpJob --definition "httpJob" --deploy
 xd>stream create --name jobExecutionEvents --definition "tap:job:myHttpJob.job >log" --deploy
 xd>job launch myHttpJob
 ----
-NOTE: The syntax for the tap that receives the job execution events is:+
- `tap:job:<job-name>.job`
+
+**Note:** The syntax for the tap that receives the job execution events is: `tap:job:<job-name>.job`
 
 In the logging output of the container you should see something like the following when the job completes
 ----
@@ -244,8 +243,8 @@ xd>job create --name myHttpJob --definition "httpJob" --deploy
 xd>stream create --name stepExecutionEvents --definition "tap:job:myHttpJob.step >log" --deploy
 xd>job launch myHttpJob
 ----
-NOTE: The syntax for the tap that receives the step execution events is:+
- `tap:job:<job-name>.step`
+
+**Note:** The syntax for the tap that receives the step execution events is: `tap:job:<job-name>.step`
 
 In the logging output of the container you should see something like the following when the job completes
 ----
@@ -268,10 +267,7 @@ xd>job launch myHttpJob
 
 ----
 
-NOTE: The syntax for the tap that receives the item events:+
- `tap:job:<job-name>.item`+
- for skip events:+
-  `tap:job:<job-name>.skip` and for chunk events: `tap:job:<job-name>.chunk`
+**Note:** The syntax for the tap that receives the item events: `tap:job:<job-name>.item`,for skip events: `tap:job:<job-name>.skip` and for chunk events: `tap:job:<job-name>.chunk`
 
 ==== To disable the default listeners
 
@@ -288,8 +284,8 @@ Following example illustrates the selection of job and step execution listeners 
 xd>job create --name myHttpJob --definition "httpJob --listeners=job,step" --deploy
 
 ----
-NOTE: 
-List of options are: job, step, item, chunk and skip+
+**Note:** 
+List of options are: job, step, item, chunk and skip
 The aggregated channel is registered if at least one of these default listeners are enabled.
 
 For a complete example, please see the https://github.com/spring-projects/spring-xd-samples/tree/master/batch-notifications[Batch Notifications Sample] which is part of the https://github.com/spring-projects/spring-xd-samples[Spring XD Samples] repository.
