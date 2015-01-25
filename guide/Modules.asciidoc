@@ -80,7 +80,11 @@ As mentioned previously, a Spring XD module can be installed as an expanded dire
 
 [[creating-a-module-project]]
 ==== Creating a Module Project
-Spring XD 1.1.x provides support for creating a module project to test and package the module with Maven. Start by setting the parent to `spring-xd-module-parent` in your `pom.xml`:
+Spring XD 1.1.x provides support for creating a module project to test and package the module with Maven or Gradle. 
+
+===== Configuring your Maven build
+
+Start by setting the parent to `spring-xd-module-parent` in your `pom.xml`:
 
 [source,xml]
 ----
@@ -91,14 +95,40 @@ Spring XD 1.1.x provides support for creating a module project to test and packa
 </parent>
 ----
 
+===== Configuring your Gradle build
+
+Start by adding the following to your  `build.gradle` script
+
+[source,groovy]
+----
+buildscript {
+    repositories {
+     ...
+    }
+    // Add the path of the Spring XD Module plugin 
+    dependencies {
+      classpath("org.springframework.xd:spring-xd-module-plugin:1.1.0.RC1") //or a later release of the plugin
+    }
+}
+
+//The Spring XD version is required by the plugin to pull in order to configure dependent libraries that your module project will likely need. 
+ext {
+  springXdVersion = '1.1.0.RC1' //or a later release of Spring XD
+}
+
+apply plugin: 'spring-xd-module'
+----
+
 [NOTE]
 ====
-If your module has no internal dependencies, a plain old jar file conforming to the module packaging structure above will work. In this case, you may still benefit from using the parent pom to inherit common dependencies and automate tasks critical to in-container testing. An example of such a module project that does not use the parent pom is https://github.com/spring-projects/spring-xd-samples/blob/master/tweet-transformer-processor/pom.xml[here].
+If your module has no internal dependencies, a plain old jar file conforming to the module packaging structure above will work. In this case, you may still benefit from using these build support tools to inherit common dependencies and automate tasks critical to in-container testing. An example of such a module project that does not use the parent pom is https://github.com/spring-projects/spring-xd-samples/blob/master/tweet-transformer-processor/pom.xml[here].
 ====
 
-The parent provides the necessary Spring XD libraries to compile and test the module and provides support for packaging your module as an uber-jar, using the http://docs.spring.io/spring-boot/docs/current/reference/html/build-tool-plugins-maven-plugin.html[Spring Boot Maven Plugin]. As described in the above sections, the module must include any dependencies that are not already provided by the Spring XD container. These are loaded at runtime by the module class loader when the module is deployed. Missing jars in the module's lib directory will result in the dreaded `ClassDefNotFoundException`. Additionally, the module should typically not export different versions of libraries which are already on the Spring XD class path, as this can result in version conflicts and related class loading issues. The parent pom configures the boot plugin with the `MODULE` layout and is configured to exclude any artifacts that are provided by Spring XD (which covers quite a lot). So you don't have to worry about it. There are two basic rules:
+These build support tools provide the necessary Spring XD libraries to compile and test the module along with support for packaging your module as an uber-jar, using the respective Spring Boot plugin: http://docs.spring.io/spring-boot/docs/current/reference/html/build-tool-plugins-maven-plugin.html[Spring Boot Maven Plugin] or the http://docs.spring.io/spring-boot/docs/current/reference/html/build-tool-plugins-gradle-plugin.html[Spring Boot Gradle Plugin].
 
-* The `MODULE` layout ensures `provided` dependencies will not be included in the uber-jar. The parent pom declares `spring-xd-dirt` as a provided dependency, as some of its classes are needed for module development.
+As described in the above sections, the module must include any dependencies that are not already provided by the Spring XD container. These are loaded at runtime by the module class loader when the module is deployed. Missing jars in the module's lib directory will result in the dreaded `ClassDefNotFoundException`. Additionally, the module should typically not export different versions of libraries which are already on the Spring XD class path, as this can result in version conflicts and related class loading issues. Both build support tools configure the boot plugin with the `MODULE` layout and is configured to exclude any artifacts that are provided by Spring XD (which covers quite a lot). So you don't have to worry about it. There are two basic rules:
+
+* The `MODULE` layout for Spring Boot packaging ensures `provided` dependencies will not be included in the uber-jar. The Spring XD module build support declares `spring-xd-dirt` as a provided dependency, as some of its classes are needed for module development.
 * Any compile dependencies, transitive or declared for the module will be excluded from the uber-jar if they are also Spring XD runtime dependencies.
 
 [NOTE]
@@ -144,7 +174,7 @@ In rare cases, it may be necessary to override the default exclusions. For examp
 ----
 ====
 
-The parent pom declares dependencies on `spring-xd-dirt` and `spring-xd-test` which provide some useful features for module development, including support for:
+The build support tools declare dependencies on `spring-xd-dirt` and `spring-xd-test` which provide some useful features for module development, including support for:
 
 * Java defined link:ModuleOptionsMetadata#module-options-metadata[Module Options Metadata]
 * In-container module testing - start an embedded single node container, deploy your module and validate the results.
@@ -156,17 +186,30 @@ The sections link:Creating-A-Source-Module[Creating a Source Module], link:Creat
 
 [NOTE]
 ====
-As of Spring XD 1.1.x, the Spring XD message transport is loaded dynamically from a location given by $XD_HOME$/lib/messagebus/<transport>, according to the configured transport. This avoids having unnecessary dependencies on Spring XD's class path corresponding to unused transports. Thus, the embedded single node container used for testing modules must load the message bus libraries from the above location (typically local transport). The `spring-xd-module-parent` pom sets XD_HOME to ${project.basedir} and copies the local message bus jars to ${project.basedir}/lib to enable in-container tests in maven. However, if you write such a test in your IDE and it fails with an exception message about not finding a message bus implementation, run
+As of Spring XD 1.1.x, the Spring XD message transport is loaded dynamically from a location given by $XD_HOME$/lib/messagebus/<transport>, according to the configured transport. This avoids having unnecessary dependencies on Spring XD's class path corresponding to unused transports. Thus, the embedded single node container used for testing modules must load the message bus libraries from the above location (typically local transport). Thus, these tools set XD_HOME to the project root directory and copy the local message bus jars to a top level `lib` directory to enable in-container tests using the respective build command. However, if you write such a test in your IDE and it fails with an exception message about not finding a message bus implementation, run
 ----
 $mvn process-resources
 ----
+
+or
+
+----
+$./gradlew processTestResources
+----
+
 to install the local message bus. Currently testing modules for additional transports from a standalone module project is not supported out of the box.
 ====
 
 
 To build the module:
 ----
-$mvn package
+$mvn clean package
+----
+
+or
+
+----
+$./gradlew clean test bootRepackage
 ----
 
 [NOTE]
@@ -183,7 +226,7 @@ See the https://github.com/spring-projects/spring-xd-samples/tree/master/si-dsl-
 Registering a module requires you to install to the Spring XD Module Registry. A Module must be registered before it may be deployed as part of a stream or job. Once you have packaged your module, following the instructions in the above section, you can register it using the Spring XD Shell `module upload` command:
 
 ----
-xd:>module upload --file mymodule-1.0.0.BUILD-SNAPSHOT.jar --name mymodule --type processor
+xd:>module upload --file [path-to]/mymodule-1.0.0.BUILD-SNAPSHOT.jar --name mymodule --type processor
 ---- 
 
 ==== The Module Registry
