@@ -191,6 +191,18 @@ Spring XD integrates with Spark streaming so that the streaming data computation
 
 This provides advantage over connecting to various streaming sources while running the computation logic on spark cluster. Running the spark driver on the XD container also provides automatic failover capabilities in case of driver failure. 
 
+With Spark Streaming, events are processed at the `micro batch level` via DStreams, which represent a continuous flow of partitioned RDDs. Setting up a Spark Streaming module within XD can be beneficial when adding streaming data computation logic for a `tapped` XD stream. While the primary stream processes events one at a time (through the regular XD modules), the tapped stream will become a `source` for the Spark Streaming module.
+
+Lets discuss a real world scenario of data collection and doing some analytics on it.
+
+```
+stream create mainstream --definition "mqtt | filter1: <some filtering> | hdfs"  
+stream create sparkstream1 --definition "tap:mainstream:filter1 > spark-streaming-processor-module1 | <some XD sink>"
+stream create sparkstream2 --definition "tap:mainstream:filter1 > spark-streaming-processor-module2 | spark-streaming-sinkmodule1"
+stream create sparkstream3 --definition "tap:mainstream:filter1 > spark-streaming-sinkmodule2"
+```
+In the above set of streams, consider a primary stream that collects data `one at a time` from various sensors and stores that `raw` data into HDFS, after only same basic filtering. At the same time, there are a few other streams that perform analytics on the data being collected at `micro-batch level`. Here, the tapped stream’s source can be reliable or durable based on the `messagebus` implementation, and this data is processed (at the micro batch level) by the Spark Streaming module. This allows the developer to choose the stream data processing based on the use case.
+
 == Writing a spark streaming module
 Spring XD provides a `org.springframework.xd.spark.streaming.Processor` interface which exposes a `process` method the spark streaming developer would implement. This method processes input DStream and optionally returns an output DStream (in case of processor module).
 
