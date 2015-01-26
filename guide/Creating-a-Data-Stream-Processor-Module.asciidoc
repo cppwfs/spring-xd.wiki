@@ -194,6 +194,17 @@ This provides advantage over connecting to various streaming sources while runni
 == Writing a spark streaming module
 Spring XD provides a `org.springframework.xd.spark.streaming.Processor` interface which exposes a `process` method the spark streaming developer would implement. This method processes input DStream and optionally returns an output DStream (in case of processor module).
 
+[source,java]
+----
+         /**
+	 * Processes the input DStream and optionally returns an output DStream.
+	 *
+	 * @param input the input DStream
+	 * @return output DStream (optional, may be null)
+	 */
+	JavaDStreamLike process(JavaReceiverInputDStream input);
+----
+
 When creating an XD processor/sink module, developer would implement this interface and make the module archive (along with its dependencies) available in the modules registry. It is recommended to write the implementation in https://databricks.com/blog/2014/04/14/spark-with-java-8.html[Java 8]. In future, we will support adding computation logic in scala.
 
 To set the Spark configuration properties when developing spark streaming module, the developer can use `org.springframework.xd.spark.streaming.SparkConfig` annotation on the method that returns type `java.util.Properties`.
@@ -210,3 +221,47 @@ Developer can extend this to provide more custom command line options.
 When a spark streaming processor (a processor or a sink) that implements `Processor` interface above is deployed, the spark driver sets up the streaming context and runs as an XD module inside the XD container. This sets up Spark streaming receiver (in case of processor and sink) in spark cluster that connects to XD upstream module's output channel in the message bus(MessageBusReceiver).
 
 The MessageBusReceiver will make the upstream module messages available for the spark streaming processor's computation and if the streaming processor is of XD processor type then, the subsequent messages are pushed to the downstream module by MessageBusSender. The Spark MessageBus sender binds to the downstream module's input channel which subsequently connects to any of the XD processor or sink modules. It is important to note that the MessageBusReceiver, streaming processor computation and the MessageBusSender run on Spark cluster.
+
+== Wordcount processor module example
+
+[source,java]
+----
+@SuppressWarnings({ "serial", "rawtypes", "unchecked" })
+public class SparkWordCount implements Processor {
+
+	@Override
+	public JavaPairDStream<String, Integer> process(JavaReceiverInputDStream input) {
+		JavaDStream<String> words = input.flatMap(new FlatMapFunction<String, String>() {
+
+			@Override
+			public Iterable<String> call(String x) {
+				return Arrays.asList(x.split(" "));
+			}
+		});
+		JavaPairDStream<String, Integer> wordCounts = words.mapToPair(new PairFunction<String, String, Integer>() {
+
+			@Override
+			public Tuple2<String, Integer> call(String s) {
+				return new Tuple2<String, Integer>(s, 1);
+			}
+		}).reduceByKey(new Function2<Integer, Integer, Integer>() {
+
+			@Override
+			public Integer call(Integer i1, Integer i2) {
+				return i1 + i2;
+			}
+		});
+		return wordCounts;
+	}
+
+	@SparkConfig
+	public Properties getSparkConfigProperties() {
+		Properties props = new Properties();
+		props.setProperty("spark.master", "local[4]");
+		return props;
+	}
+}
+
+----
+
+Checkout some https://github.com/spring-projects/spring-xd/tree/master/spring-xd-spark-streaming/src/main/java/org/springframework/xd/spark/streaming/examples[examples], https://github.com/spring-projects/spring-xd/tree/master/spring-xd-spark-streaming-tests/src/test/resources/spring-xd/xd/modules[module configurations] and https://github.com/spring-projects/spring-xd/tree/master/spring-xd-spark-streaming-tests/src/test/java/org/springframework/xd/spark/streaming[tests]
