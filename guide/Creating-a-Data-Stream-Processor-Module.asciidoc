@@ -187,12 +187,17 @@ The satisfies the contract to have single threaded access to a Subject.  Another
 [[spark-streaming]]
 === Spark streaming
 
-Spring XD integrates with Spark streaming so that the streaming data computation logic can be run on a `spark cluster`. Spring XD runs the `Spark Driver` as an XD module (processor or sink) in the XD container while the `spark streaming receiver` and the data computation is done at the **Spark Cluster**. This provides advantage over connecting to various streaming sources. Running the spark driver on the XD container also provides automatic failover capabilities in case of driver failure. 
+Spring XD integrates with Spark streaming so that the streaming data computation logic can be run on a **spark cluster**. Spring XD runs the `Spark Driver` as an XD module (processor or sink) in the XD container while the `spark streaming receiver` and the data computation is done at the `Spark Cluster`.
+
+This provides advantage over connecting to various streaming sources while running the computation logic on spark cluster. Running the spark driver on the XD container also provides automatic failover capabilities in case of driver failure. 
 
 == Writing a spark streaming module
 Spring XD provides a `org.springframework.xd.spark.streaming.Processor` interface which exposes a `process` method the spark streaming developer would implement. This method processes input DStream and optionally returns an output DStream (in case of processor module).
+
 When creating an XD processor/sink module, developer would implement this interface and make the module archive (along with its dependencies) available in the modules registry. It is recommended to write the implementation in https://databricks.com/blog/2014/04/14/spark-with-java-8.html[Java 8]. In future, we will support adding computation logic in scala.
+
 To set the Spark configuration properties when developing spark streaming module, the developer can use `org.springframework.xd.spark.streaming.SparkConfig` annotation on the method that returns type `java.util.Properties`.
+
 To add default spark streaming command line options for the spark streaming module and to let XD admin know this is spark streaming module, following entry should be added in module registry module config properties (for example: modules/processor/spark-wordcount/config/spark-wordcount.properties):
 
 ```
@@ -202,4 +207,6 @@ Developer can extend this to provide more custom command line options.
 
 == How this works
 
-When a spark streaming processor (a processor or a sink) that implements `Processor` interface above is deployed, the spark driver sets up the streaming context and runs as an XD module inside the XD container. This sets up Spark streaming receiver (in case of processor and sink) that connects to XD upstream module's output channel in the message bus(MessageBusReceiver). For a processor, a Spark MessageBus sender binds to the downstream module's input channel.The MessageBusReceiver will make the upstream module messages available for the spark streaming processor's computation and if the streaming processor is of XD processor type then, the subsequent messages are pushed to the downstream module by MessageBusSender. All the MessageBusReceiver, streaming processor computation and the MessageBusSender run on Spark cluster.
+When a spark streaming processor (a processor or a sink) that implements `Processor` interface above is deployed, the spark driver sets up the streaming context and runs as an XD module inside the XD container. This sets up Spark streaming receiver (in case of processor and sink) in spark cluster that connects to XD upstream module's output channel in the message bus(MessageBusReceiver).
+
+The MessageBusReceiver will make the upstream module messages available for the spark streaming processor's computation and if the streaming processor is of XD processor type then, the subsequent messages are pushed to the downstream module by MessageBusSender. The Spark MessageBus sender binds to the downstream module's input channel which subsequently connects to any of the XD processor or sink modules. It is important to note that the MessageBusReceiver, streaming processor computation and the MessageBusSender run on Spark cluster.
