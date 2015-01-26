@@ -196,13 +196,13 @@ Spring XD provides a `org.springframework.xd.spark.streaming.Processor` interfac
 
 [source,java]
 ----
-         /**
+        /**
 	 * Processes the input DStream and optionally returns an output DStream.
 	 *
 	 * @param input the input DStream
 	 * @return output DStream (optional, may be null)
 	 */
-	JavaDStreamLike process(JavaReceiverInputDStream input);
+	JavaDStreamLike process(JavaDStreamLike input);
 ----
 
 When creating an XD processor/sink module, developer would implement this interface and make the module archive (along with its dependencies) available in the modules registry. It is recommended to write the implementation in https://databricks.com/blog/2014/04/14/spark-with-java-8.html[Java 8]. In future, we will support adding computation logic in scala.
