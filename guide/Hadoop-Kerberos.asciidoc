@@ -9,8 +9,8 @@ hadoop.security.authorization=true
 spring.hadoop.security.authMethod=kerberos
 spring.hadoop.security.userKeytab=/path/to/user.keytab
 spring.hadoop.security.userPrincipal=user/host
-spring.hadoop.security.namenodePrincipal=hdfs/host@LOCALDOMAIN
-spring.hadoop.security.rmManagerPrincipal=yarn/host@LOCALDOMAIN
+spring.hadoop.security.namenodePrincipal=hdfs/host@DOMAIN
+spring.hadoop.security.rmManagerPrincipal=yarn/host@DOMAIN
 ----
 
 For both XD Container and XD Shell the config file is `config/hadoop.properties`. 
