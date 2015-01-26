@@ -124,8 +124,8 @@ Additionally, various time related settings may be optionally configured for Zoo
 
 * *sessionTimeout* - session timeout in milliseconds
 * *connectionTimeout* - connection timeout in milliseconds
-* *initialRetryWait* - initial amount of time to wait between retries after a failed connection (uses the https://curator.apache.org/apidocs/org/apache/curator/retry/ExponentialBackoffRetry.html [Apache Curator ExponentialBackoffRetry])
-* *retryMaxAttempts* - maximum number of times to retry after a failed connection (uses the https://curator.apache.org/apidocs/org/apache/curator/retry/ExponentialBackoffRetry.html [Apache Curator ExponentialBackoffRetry})
+* *initialRetryWait* - initial amount of time to wait between retries after a failed connection (uses the https://curator.apache.org/apidocs/org/apache/curator/retry/ExponentialBackoffRetry.html[Apache Curator ExponentialBackoffRetry])
+* *retryMaxAttempts* - maximum number of times to retry after a failed connection (uses the https://curator.apache.org/apidocs/org/apache/curator/retry/ExponentialBackoffRetry.html[Apache Curator ExponentialBackoffRetry])
 
 ----
 zk:
