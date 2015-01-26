@@ -50,6 +50,7 @@ The deployment properties allow you to specify deployment instructions for each 
 * MessageBus attributes required for a specific module
 * Stream Partitioning
 * Direct Binding
+* History Tracking
 
 ===== General Properties
 
@@ -57,6 +58,7 @@ NOTE: You can apply criteria to all modules in the stream by using the wildcard 
 
 module.[modulename].count:: The number of module instances (see above).
 module.[modulename].criteria:: A boolean SpEL expression using the <<container-attributes, Container Attributes>> as an evaluation context.
+module.[modulename].trackHistory:: A boolean value indicating whether history should be tracked in a message header for this module. Usually used during stream development or for debugging, with `module.*.trackHistory=true` to track all modules. The `xdHistory` message header contains an entry for each module that processes the message; each entry includes useful information including the stream name, module label, host, container id, thread name, etc. This enables the determination of exactly how a message was processed through the stream(s).
 
 Example:
 
