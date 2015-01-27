@@ -25,7 +25,9 @@ First we'll look at how to create a job module from scratch. The complete workin
 
 ==== Create a Module Project
 
-This section covers the setup of a standalone link:Modules#creating-a-module-project[project] containing the module configuration and custom code. Create a project using maven and import it into an IDE such as STS, Eclipse, or IDEA. Take a look at the https://github.com/spring-projects/spring-xd-samples/blob/master/batch-simple/pom.xml[pom] file for this example. You will see it declares `spring-xd-module-parent` as its parent. The parent pom provides support for building and packaging Spring XD modules, including spring-batch libraries. We also need to configure repositories to access the parent pom and its dependencies. 
+This section covers the setup of a standalone link:Modules#creating-a-module-project[project] containing the module configuration and custom code. This example uses Maven but Spring XD supports Gradle as well. 
+
+Take a look at the https://github.com/spring-projects/spring-xd-samples/blob/master/batch-simple/pom.xml[pom] file for this example. You will see it declares `spring-xd-module-parent` as its parent. The parent pom provides support for building and packaging Spring XD modules, including spring-batch libraries. We also need to configure repositories to access the parent pom and its dependencies. 
 
 First create a java project for your module, named 'batch-simple' in your favorite IDE.
 

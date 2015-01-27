@@ -63,7 +63,7 @@ Note that the _collection_ defaults to the stream name, referencing a common pro
 Alternately, you can write a link:ModuleOptionsMetadata#using-the-pojo-approach[POJO to define the metadata]. Using a Java class provides better validation along with additional features and requires that the class be packaged as part of the module.
 
 === Create a module project
-This section covers creating the module as a standalone link:Modules#creating-a-module-project[project] containing some code to test the module. 
+This section covers creating the module as a standalone link:Modules#creating-a-module-project[project] containing some code to test the module. This example uses Maven but Spring XD supports Gradle as well
 
 Take a look at the https://github.com/spring-projects/spring-xd-samples/blob/master/redis-store-sink/pom.xml[pom] file for this example. You will see it declares `spring-xd-module-parent` as its parent and declares a dependency on `spring-integration-redis` which provides the outbound channel adapter. The parent pom provides everything else you need. We also need to configure repositories to access the parent pom and any other dependencies. The https://github.com/spring-projects/spring-xd-samples/blob/master/redis-store-sink/src/main/resources/config/spring-module.xml[xml] file containing the bean definitions and the https://github.com/spring-projects/spring-xd-samples/blob/master/redis-store-sink/src/main/resources/config/spring-module.properties[properties] file are located in `src\main\resources\config`.
 
