@@ -625,13 +625,15 @@ $$username$$:: $$the username for the FTP connection$$ *($$String$$, no default)
 ==== Running Spark Application as a batch job (`sparkapp`)
 A Spark Application can be deployed and launched from Spring XD as a batch job. SparkTasklet submits the Spark application into Spark cluster manager using **org.apache.spark.deploy.SparkSubmit**. Through this approach, you can also launch a Spark application with specific criteria via Spring XD stream (for instance: A real time scoring algorithm through MLlib spark job can be triggered based on the streaming data events). To get started, please refer to Spark examples here: https://spark.apache.org/examples.html.
 
+Note: The current Spark release that is supported is Spark 1.2.0
+
 Lets run some Spark examples as Spring XD batch jobs:
 ----
-xd:>job create SparkPiExample --definition "sparkapp --appJar=<the location of spark-examples_2.10-1.1.0.jar> --name=MyApp --master=<spark master url or local> --mainClass=org.apache.spark.examples.SparkPi" --deploy
+xd:>job create SparkPiExample --definition "sparkapp --appJar=<the location of spark-examples-1.2.0 jar> --name=MyApp --master=<spark master url or local> --mainClass=org.apache.spark.examples.SparkPi" --deploy
 xd:>job launch SparkPiExample
 ----
 ----
-xd:>job create JavaWordCountExample --definition "sparkapp --appJar=<the location of spark-examples_2.10-1.1.0.jar> --name=MyApp --master=<spark master url or local> --mainClass=org.apache.spark.examples.JavaWordCount --programArgs=<location of the file to count the words>" --deploy
+xd:>job create JavaWordCountExample --definition "sparkapp --appJar=<the location of spark-examples-1.2.0 jar> --name=MyApp --master=<spark master url or local> --mainClass=org.apache.spark.examples.JavaWordCount --programArgs=<location of the file to count the words>" --deploy
 xd>job launch JavaWordCountExample
 ----
 
