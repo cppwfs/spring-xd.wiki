@@ -226,6 +226,8 @@ message bus can be modified in `servers.yml`.
 
 NOTE: To ensure the proper functioning of the Kafka Message Bus, you must eanble log cleaning in your Kafka configuration.  This is set using the configuration variable `log.cleaner.enable=true`.  See the https://cwiki.apache.org/confluence/display/KAFKA/Log+Compaction[Kafka documentation] for additional configuration options for log cleaning.
 
+NOTE: At this time, the Kafka message bus does not support job processing. This feature will be available in a future release. 
+
 [source,yaml]
 ----
   messagebus:
