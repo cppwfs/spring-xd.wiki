@@ -109,7 +109,19 @@ public interface Processor<I,O> {
 
 Messages that are delivered on the Message Bus are accessed from the Observable input stream.  The return value is the Observable output stream that contains the results of applying various operation to the input stream.  The content of the output stream is sent to the message bus for consumption by other processors or sinks.
 
-Examples of operations you can perform on the Stream are map, flatMap, buffer, window, and reduce.  The parameterized data type can be a `org.springframework.messaging.Message`, `org.springframework.xd.tuple.Tuple`, `java.lang.Map` or any other POJO.  The following example uses the `Tuple` object to compute the average value of a measurement from a sample size of 5.
+Examples of operations you can perform on the Stream are map, flatMap, buffer, window, and reduce.  The parameterized data type can be a `org.springframework.messaging.Message`, `org.springframework.xd.tuple.Tuple`, `java.lang.Map` or any other POJO.  
+
+When used in combination with Data Partitioning on the Message Bus, this allows you to create an streaming application where Stream state is calculated based on those partitions where necessary.
+
+image::images/rxjava-partitioning-1.png[Spring XD stream deployment with RxJava processing modules and data partitioning, width=500]
+
+In this deployment the data that is sent to the RxJava processing modules from the HTTP sources is partitioned such that the 'red' data always goes to the 'red' stream processing module and so on for the other colors.  The next hop of processing, where writing to HDFS occurs, does not require data partitioning, so the message load can be shared across the HDFS sink instances.
+
+There can be as many layers of RxJava Stream processing as you require, allowing you to collocate specific functional operations as you see fit within a single JVM or to distribute across multiple JVMs.
+
+image::images/rxjava-partitioning-2.png[Spring XD stream deployment with multiple layers of RxJava processing modules, width=500]
+
+The following example uses the `Tuple` object to compute the average value of a measurement from a sample size of 5.
 
 [source,java]
 ----
