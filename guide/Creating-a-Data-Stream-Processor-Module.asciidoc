@@ -269,7 +269,10 @@ Developer can extend this to provide more custom command line options. By defaul
 
 When a spark streaming processor (a processor or a sink) that implements `Processor` interface above is deployed, the spark driver sets up the streaming context and runs as an XD module inside the XD container. This sets up Spark streaming receiver (in case of processor and sink) in spark cluster that connects to XD upstream module's output channel in the message bus(MessageBusReceiver).
 
-The MessageBusReceiver will make the upstream module messages available for the spark streaming processor's computation and if the streaming processor is of XD processor type then, the subsequent messages are pushed to the downstream module by MessageBusSender. The Spark MessageBus sender binds to the downstream module's input channel which subsequently connects to any of the XD processor or sink modules. It is important to note that the MessageBusReceiver, streaming processor computation and the MessageBusSender run on Spark cluster.
+The MessageBusReceiver will make the upstream module messages available for the spark streaming processor's computation and if the streaming processor is of XD processor type then, the subsequent messages are pushed to the downstream module by MessageBusSender. The Spark MessageBus sender binds to the downstream module's input channel which subsequently connects to any of the XD processor or sink modules. 
+
+It is important to note that the MessageBusReceiver, streaming processor computation and the MessageBusSender run on `Spark cluster`.
+
 
 image::images/sparkstreaming.png[Spring XD spark streaming modules and data partitioning, width=500]
 
