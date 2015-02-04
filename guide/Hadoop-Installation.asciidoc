@@ -5,33 +5,33 @@ endif::[]
 
 === Installing Hadoop
 
-If you don't have a local _Hadoop_ cluster available already, you can do a local http://hadoop.apache.org/docs/r2.5.1/hadoop-project-dist/hadoop-common/SingleCluster.html[single node installation (v2.5.1)] and use that to try out _Hadoop_ with _Spring XD_. 
+If you don't have a local _Hadoop_ cluster available already, you can do a local http://hadoop.apache.org/docs/r2.6.0/hadoop-project-dist/hadoop-common/SingleCluster.html[single node installation (v2.6.0)] and use that to try out _Hadoop_ with _Spring XD_. 
 
 TIP: This guide is intended to serve as a quick guide to get you started in the context of _Spring XD_. For more complete documentation please refer back to the documentation provided by your respective _Hadoop_ distribution.
 
 ==== Download
 
-First, http://archive.apache.org/dist/hadoop/common/hadoop-2.5.1/[download an installation archive] (hadoop-2.5.1.tar.gz) and unpack it locally. Linux users can also install _Hadoop_ through the system package manager and on Mac OS X, you can use http://brew.sh/[Homebrew]. However, the manual installation is self-contained and it's easier to see what's going on if you just unpack it to a known location.
+First, http://archive.apache.org/dist/hadoop/common/hadoop-2.6.0/[download an installation archive] (hadoop-2.6.0.tar.gz) and unpack it locally. Linux users can also install _Hadoop_ through the system package manager and on Mac OS X, you can use http://brew.sh/[Homebrew]. However, the manual installation is self-contained and it's easier to see what's going on if you just unpack it to a known location.
 
 If you have `wget` available on your system, you can also execute:
 
 [source,bash]
 ----
-$ wget http://archive.apache.org/dist/hadoop/common/hadoop-2.5.1/hadoop-2.5.1.tar.gz
+$ wget http://archive.apache.org/dist/hadoop/common/hadoop-2.6.0/hadoop-2.6.0.tar.gz
 ----
 
 Unpack the distribution with:
 
 [source,bash]
 ----
-$ tar xzf hadoop-2.5.1.tar.gz
+$ tar xzf hadoop-2.6.0.tar.gz
 ----
 
 Change into the directory and have a look around
 
 [source,bash]
 ----
-$ cd hadoop-2.5.1
+$ cd hadoop-2.6.0
 $ ls
 $ bin/hadoop
 Usage: hadoop [--config confdir] COMMAND
@@ -51,7 +51,7 @@ Make sure that you set `JAVA_HOME` in the `etc/hadoop/hadoop-env.sh` script, or 
 [source,bash]
 ----
 # The java implementation to use.  Required.
-# export JAVA_HOME=/usr/lib/j2sdk1.5-sun
+#export JAVA_HOME=${JAVA_HOME}
 export JAVA_HOME=/usr/lib/jdk1.7.0_65
 ----
 
@@ -174,7 +174,7 @@ First we need to set up the environment settings. It's convenient to add these t
 [source,bash]
 ----
 # The directory of the unpacked distribution
-export HADOOP_INSTALL="$HOME/Downloads/hadoop-2.5.1"
+export HADOOP_INSTALL="$HOME/Downloads/hadoop-2.6.0"
 
 # The JAVE_HOME (see above how to determine this)
 export JAVA_HOME=/usr/lib/jdk1.7.0_65
