@@ -271,7 +271,7 @@ When a spark streaming processor (a processor or a sink) that implements `Proces
 
 This sets up Spark streaming receiver (in case of processor and sink) in spark cluster that connects to XD upstream module's output channel in the message bus. This `MessageBusReceiver` makes the incoming messages available for the computation in spark cluster as DStreams. If the streaming module is of XD processor type then the computed messages are pushed to the downstream module by `MessageBusSender`. The MessageBusSender binds to the downstream module's input channel which subsequently connects to any of the XD processor or sink modules. 
 
-It is important to note that the MessageBusReceiver, streaming processor computation and the MessageBusSender run on `Spark cluster`.
+It is important to note that the MessageBusReceiver, streaming processor computation and the MessageBusSender run on **Spark cluster**.
 
 
 image::images/sparkstreaming.png[Spring XD spark streaming modules and data partitioning, width=500]
