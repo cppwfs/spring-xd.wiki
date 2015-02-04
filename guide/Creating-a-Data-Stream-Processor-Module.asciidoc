@@ -216,20 +216,42 @@ stream create sparkstream3 --definition "tap:mainstream:filter1 > spark-streamin
 In the above set of streams, consider a primary stream that collects data `one at a time` from various sensors and stores that `raw` data into HDFS, after only same basic filtering. At the same time, there are a few other streams that perform analytics on the data being collected at `micro-batch level`. Here, the tapped stream’s source can be reliable or durable based on the `messagebus` implementation, and this data is processed (at the micro batch level) by the Spark Streaming module. This allows the developer to choose the stream data processing based on the use case.
 
 == Writing a spark streaming module
-Spring XD provides a `org.springframework.xd.spark.streaming.Processor` interface which exposes a `process` method the spark streaming developer would implement. This method processes input DStream and optionally returns an output DStream (in case of processor module).
+
+Spring XD provides **Java** and **Scala** based interfaces which expose a `process` method that the spark streaming developer would implement. This method processes the input DStream received by the spark streaming `receiver`. In case of XD processor module this method would return an output DStream. In case of XD sink module, it would write the computed data into file system, HDFS etc., (for example saveAsTextFiles(), saveAsHadoopFiles() using Spark APIs).
+
+For **Java** based implementation, the interface `org.springframework.xd.spark.streaming.java.Processor` is defined
 
 [source,java]
 ----
-        /**
+       public interface Processor<I extends JavaDStreamLike, O extends JavaDStreamLike> extends SparkStreamingSupport {
+
+	/**
 	 * Processes the input DStream and optionally returns an output DStream.
 	 *
 	 * @param input the input DStream
 	 * @return output DStream (optional, may be null)
 	 */
-	JavaDStreamLike process(JavaDStreamLike input);
+	O process(I input);
+}
+----
+It is recommended to write the implementation in https://databricks.com/blog/2014/04/14/spark-with-java-8.html[Java 8].
+
+For **Scala** based implementation, the trait `org.springframework.xd.spark.streaming.scala.Processor` is defined
+
+[source,scala]
+----
+trait Processor[I, O] extends SparkStreamingSupport {
+
+  /**
+   * Processes the input DStream and optionally returns an output DStream.
+   *
+   * @param input the input DStream from the receiver
+   * @return output DStream (optional, may be null)
+   */
+  def process(input: ReceiverInputDStream[I]): DStream[O]
 ----
 
-When creating an XD processor/sink module, developer would implement this interface and make the module archive (along with its dependencies) available in the modules registry. It is recommended to write the implementation in https://databricks.com/blog/2014/04/14/spark-with-java-8.html[Java 8]. In future, we will support adding computation logic in scala.
+When creating an XD processor/sink module, developer would implement this interface and make the module archive (along with its dependencies) available in the modules registry.
 
 To set the Spark configuration properties when developing spark streaming module, the developer can use `org.springframework.xd.spark.streaming.SparkConfig` annotation on the method that returns type `java.util.Properties`.
 
@@ -249,12 +271,14 @@ When a spark streaming processor (a processor or a sink) that implements `Proces
 
 The MessageBusReceiver will make the upstream module messages available for the spark streaming processor's computation and if the streaming processor is of XD processor type then, the subsequent messages are pushed to the downstream module by MessageBusSender. The Spark MessageBus sender binds to the downstream module's input channel which subsequently connects to any of the XD processor or sink modules. It is important to note that the MessageBusReceiver, streaming processor computation and the MessageBusSender run on Spark cluster.
 
-== Wordcount processor module example
+== XD processor module examples
+
+Java based implementation
 
 [source,java]
 ----
 @SuppressWarnings({ "serial", "rawtypes", "unchecked" })
-public class SparkWordCount implements Processor {
+public class WordCount implements Processor {
 
 	@Override
 	public JavaPairDStream<String, Integer> process(JavaReceiverInputDStream input) {
@@ -291,4 +315,148 @@ public class SparkWordCount implements Processor {
 
 ----
 
+Scala based implementation
+
+[source,scala]
+----
+class WordCount extends Processor[String, (String, Int)] {
+
+  def process(input: ReceiverInputDStream[String]): DStream[(String, Int)] = {
+      val words = input.flatMap(_.split(" "))
+      val pairs = words.map(word => (word, 1))
+      val wordCounts = pairs.reduceByKey(_ + _)
+      wordCounts
+  }
+
+  @SparkConfig
+  def properties : Properties = {
+    val props = new Properties()
+    props.setProperty("spark.master", "local[4]")
+    props
+  }
+
+}
+----
+
+== XD sink module example
+
+Java based implementation
+
+[source,java]
+----
+public class Logger implements Processor {
+
+	private static File file;
+
+	public void setFilePath(String filePath) {
+		file = new File(filePath);
+		if (!file.exists()) {
+			try {
+				file.createNewFile();
+			}
+			catch (IOException ioe) {
+				throw new RuntimeException(ioe);
+			}
+		}
+	}
+
+	@SparkConfig
+	public Properties getSparkConfigProperties() {
+		Properties props = new Properties();
+		props.setProperty("spark.master", "local[4]");
+		return props;
+	}
+
+	@Override
+	public JavaDStreamLike process(JavaDStreamLike input) {
+		input.foreachRDD(new Function<JavaRDD, Void>() {
+
+			@Override
+			public Void call(JavaRDD rdd) {
+				rdd.foreachPartition(new VoidFunction<Iterator<?>>() {
+
+					@Override
+					public void call(Iterator<?> items) throws Exception {
+						FileWriter fw;
+						BufferedWriter bw = null;
+						try {
+							fw = new FileWriter(file.getAbsoluteFile());
+							bw = new BufferedWriter(fw);
+							while (items.hasNext()) {
+								bw.append(items.next() + System.lineSeparator());
+							}
+						}
+						catch (IOException ioe) {
+							throw new RuntimeException(ioe);
+						}
+						finally {
+							if (bw != null) {
+								bw.close();
+							}
+						}
+					}
+				});
+				return null;
+			}
+		});
+		return null;
+	}
+----
+
+Scala based implementation
+
+[source,scala]
+----
+class Logger extends Processor[String, String] {
+
+  var file: File = null
+
+  def setFilePath(filePath: String) {
+    file = new File(filePath)
+    if (!file.exists) {
+      try {
+        file.createNewFile
+      }
+      catch {
+        case ioe: IOException => {
+          throw new RuntimeException(ioe)
+        }
+      }
+    }
+  }
+
+  @SparkConfig def getSparkConfigProperties: Properties = {
+    val props: Properties = new Properties
+    props.setProperty("spark.master", "local[4]")
+    return props
+  }
+
+  def process(input: ReceiverInputDStream[String]): DStream[String] = {
+      input.foreachRDD(rdd => {
+        rdd.foreachPartition(partition => {
+          var fw: FileWriter = null
+          var bw: BufferedWriter = null
+          try {
+            fw = new FileWriter(file.getAbsoluteFile)
+            bw = new BufferedWriter(fw)
+            while (partition.hasNext) {
+              bw.append(partition.next.toString + System.lineSeparator)
+            }
+          }
+          catch {
+            case ioe: IOException => {
+              throw new RuntimeException(ioe)
+            }
+          }
+          finally {
+            if (bw != null) {
+              bw.close
+            }
+          }
+        })
+      })
+    null
+  }
+}
+----
 Checkout some https://github.com/spring-projects/spring-xd/tree/master/spring-xd-spark-streaming/src/main/java/org/springframework/xd/spark/streaming/examples[examples], https://github.com/spring-projects/spring-xd/tree/master/spring-xd-spark-streaming-tests/src/test/resources/spring-xd/xd/modules[module configurations] and https://github.com/spring-projects/spring-xd/tree/master/spring-xd-spark-streaming-tests/src/test/java/org/springframework/xd/spark/streaming[tests]
