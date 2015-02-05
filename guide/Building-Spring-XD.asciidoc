@@ -7,6 +7,11 @@ endif::[]
 
 Here are some useful steps to build and run Spring XD.
 
+[WARNING]
+====
+Please ensure that you provide as a minimum _6GB of available RAM_ for a full build. The executed integration tests use several embedded services such as Kafka, Zookepper and Hadoop which contribute to the high resource usage.
+====
+
 To build all sub-projects and run tests for Spring XD (please note tests require a running http://redis.io/[Redis] instance):
 
 ----
