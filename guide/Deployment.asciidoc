@@ -12,6 +12,7 @@ This section covers topics related to deployment, including:
 * <<container-attributes, Container Attributes>>
 * <<stream-partitioning,Stream Partitioning>>
 * <<direct-binding,Direct Binding>>
+* <<troubleshooting,Troubleshooting>>
 
 
 When you deploy a link:Streams[Stream] or link:Jobs[Job], the Spring XD Runtime performs the following steps:
@@ -372,3 +373,35 @@ Finally, we can still have the best of both worlds by enabling guaranteed delive
 TDB: A realistic example
 
 An alternate scenario with similar characteristics would be if the stream uses a _rabbit_ or _jms_ source. In this case, guaranteed delivery would be configured in the external messaging system instead of the Spring XD transport. 
+
+[[troubleshooting]]
+=== Troubleshooting
+
+Debugging a distributed system to diagnose problems can be challenging. While using Spring XD, if you encounter
+
+[[zookeeper-disconnects]]
+==== ZooKeeper disconnects
+
+Problem: Spring XD processes disconnecting from ZooKeeper
+
+Recommendation: Depending on your setup, modify either `xd-singlenode` or `xd-container` scripts by setting the environment variable `export JAVA_OPTS=-verbose:gc` before launching them. 
+
+Reason: ZooKeeper requires a heartbeat at a regular interval to test liveness of connected processes. Full "stop the world" GCs can result in connection and session timeouts from ZooKeeper. While verbose, GC logs are helpful for diagnosing this and other performance issues.
+
+[[debugging-slowness]]
+==== Debugging Slowness
+
+Problem: Slow or unresponsive application
+
+Recommendation: Capture multiple thread dumps several seconds apart using jstack.
+
+Reason: Examination of thread dumps can reveal stuck or slow moving threads. This data is useful for determining the root cause of a slow or unresponsive application.
+
+[[file-descriptor-limit]]
+==== File Descriptors and limit violation
+
+Problem: java.io.FileNotFoundException: (Too many open files)
+
+Recommendation: Default `ulimit` setting in most UNIX based operating systems is 1024. Raise `ulimit` setting to at least 10000.
+
+Reason: Stream and job modules in Spring XD are loaded and unloaded dynamically on demand. When a module is unloaded, the associated class loaders may not be garbage collected right away, resulting in open file handles for the jar files used by the module. Depending on the number of modules in use, the file handle limit of 1024 may be exceeded. 
