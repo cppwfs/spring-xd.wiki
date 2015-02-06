@@ -124,6 +124,45 @@ spring:
 
 To override these settings set an OS environment variable such as `spring_redis_port` to the value you require.
 
+You can also configure redis to use Sentinel.
+
+[source,yaml]
+----
+spring:
+  redis:
+   port: 6379
+   host: host1
+   sentinel:
+     master: mymaster
+     nodes: host2:26379,host3:26380,host4:26381
+----
+
+[[redisBusProps]]
+In addition, the following default settings for the rabbit message bus can be modified in `servers.yml`...
+
+[source,yaml]
+----
+    redis:
+      headers:				 # <1>
+      default:				 
+        backOffInitialInterval:    1000  # <2>
+        backOffMaxInterval:        10000 # <3>
+        backOffMultiplier:         2.0   # <4>
+        concurrency:               1     # <5>
+        maxAttempts:               32    # <6>
+----
+<1> comma-delimited list of additional (string-valued) header names to transport
+
+<2> The time in milliseconds before retrying a failed message delivery
+
+<3> The maximum time (ms) to wait between retries
+
+<4> The back off multiplier (previous interval x multiplier = next interval)
+
+<5> The minimum number of consumer threads receiving messages for a module
+
+<6> The maximum number of delivery attempts
+
 [[rabbitmq-configuration]]
 ==== RabbitMQ
 [[rabbitConfig]]

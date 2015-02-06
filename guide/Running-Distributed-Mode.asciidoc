@@ -286,6 +286,25 @@ By default, the xd-container will store Analytics data in redis. At the time of 
 xd/bin>$ ./xd-container --analytics redis
 ----
 
+You can configure the following settings for redis analytics
+[source,yaml]
+----
+xd:
+  analytics:
+    redis:
+         backOffInitialInterval:    1000  <1>
+         backOffMaxInterval:        10000 <2>
+         backOffMultiplier:         2.0   <3>
+         maxAttempts:               3     <4>
+----
+<1> The time in milliseconds before retrying a failed redis operation
+
+<2> The maximum time (ms) to wait between retries
+
+<3> The back off multiplier (previous interval x multiplier = next interval)
+
+<4> The maximum number of retry attempts
+
 ===== Other Options
 There are additional configuration options available for these scripts:
  
