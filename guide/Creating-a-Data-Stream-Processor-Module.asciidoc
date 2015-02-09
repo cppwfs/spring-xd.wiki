@@ -276,6 +276,18 @@ It is important to note that the MessageBusReceiver, streaming processor computa
 
 image::images/sparkstreaming.png[Spring XD spark streaming modules and data partitioning, width=500]
 
+== Module Type Conversion
+
+Spark streaming modules avail the out of the box module type conversion support from Spring XD. A spark streaming processor module can specify `inputType` and `outputType` while a spark streaming sink module can specify `inputType` to denote the `contentType` of the incoming/outgoing messages before they get ingested into/written out of spark streaming module.
+
+```
+stream create mainstream --definition "mqtt | filter1: <some filtering> | hdfs"  
+stream create sparkstream1 --definition "tap:mainstream:filter1 > spark-streaming-processor-module1 --inputType=application/json --outputType=application/x-xd-tuple | <some XD sink>"
+stream create sparkstream2 --definition "tap:mainstream:filter1 > spark-streaming-processor-module2 | spark-streaming-sinkmodule1"
+stream create sparkstream3 --definition "tap:mainstream:filter1 > spark-streaming-sinkmodule2 --inputType=text/plain"
+```
+For info on module type conversion, please refer https://github.com/spring-projects/spring-xd/wiki/Type-conversion[here]
+
 == XD processor module examples
 
 Java based implementation
