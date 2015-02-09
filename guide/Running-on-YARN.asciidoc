@@ -292,7 +292,7 @@ Kill request for application_1420905836797_0001 sent
 ----
 
 
-===== Using a build-in shell
+===== Using a built-in shell
 
 To get a better and faster command usage a build-in shell can be used
 to run control commands:
@@ -313,25 +313,20 @@ $
 ==== Connect xd-shell to YARN runtime managed admins
 
 XD admins will register its runtime information into zookeeper and
-currently this is only place to find out nodes and ports. You can use
-zookeeper cli to query this information:
+you can use the `admininfo` command to query this information:
 
 [source,bash]
 ----
-[zk: localhost:2181(CONNECTED) 1] ls /xd/admins
-[875e2dae-75d9-4b6a-8265-e0eaf0a9cb63]
-
-[zk: localhost:2181(CONNECTED) 0] get
-/xd/admins/6f3e6229-9607-4f61-9c54-6788207660c4
-{"port":"42898","host":"node6.localdomain","id":"6f3e6229-9607-4f61-9c54-6788207660c4","managementPort":"9393","ip":"172.16.101.106","pid":"10952"}
+$ bin/xd-yarn admininfo
+Admins: [http://hadoop.localdomain:43740]
 ----
 
 Then connect xd-shell to this instance:
 
 [source,bash]
 ----
-server-unknown:>admin config server http://node6:42898
-Successfully targeted http://node6:42898
+server-unknown:>admin config server http://hadoop.localdomain:43740
+Successfully targeted http://hadoop.localdomain:43740
 
 xd:>runtime containers
   Container Id                          Host               IP Address      PID    Groups  Custom Attributes
