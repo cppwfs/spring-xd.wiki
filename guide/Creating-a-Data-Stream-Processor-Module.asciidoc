@@ -265,6 +265,10 @@ Developer can extend this to provide more custom command line options. By defaul
 * batchInterval (the time interval in millis for batching the stream events)
 * storageLevel (the streaming data persistence storage level)
   
+**Note**
+
+If you are using **Java7** to run Spring XD, then make sure to set the **JAVA_OPTS** to increase `-XX:MaxPermSize` to avoid `PermGen` issue on the XD container where the spark driver would be running.
+
 == How this works
 
 When a spark streaming processor (a processor or a sink) that implements `Processor` interface above is deployed, the `SparkDriver` sets up the streaming context and runs as an XD module inside the **XD container**. 
