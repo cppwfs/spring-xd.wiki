@@ -294,11 +294,25 @@ Java based implementation
 
 [source,java]
 ----
-@SuppressWarnings({ "serial", "rawtypes", "unchecked" })
-public class WordCount implements Processor {
+import java.util.Arrays;
+import java.util.Properties;
+
+import org.apache.spark.api.java.function.FlatMapFunction;
+import org.apache.spark.api.java.function.Function2;
+import org.apache.spark.api.java.function.PairFunction;
+import org.apache.spark.streaming.api.java.JavaDStream;
+import org.apache.spark.streaming.api.java.JavaPairDStream;
+
+import org.springframework.xd.spark.streaming.SparkConfig;
+import org.springframework.xd.spark.streaming.java.Processor;
+
+import scala.Tuple2;
+
+@SuppressWarnings({ "serial" })
+public class WordCount implements Processor<JavaDStream<String>, JavaPairDStream<String, Integer>> {
 
 	@Override
-	public JavaPairDStream<String, Integer> process(JavaReceiverInputDStream input) {
+	public JavaPairDStream<String, Integer> process(JavaDStream<String> input) {
 		JavaDStream<String> words = input.flatMap(new FlatMapFunction<String, String>() {
 
 			@Override
@@ -325,7 +339,7 @@ public class WordCount implements Processor {
 	@SparkConfig
 	public Properties getSparkConfigProperties() {
 		Properties props = new Properties();
-		props.setProperty("spark.master", "local[4]");
+		props.setProperty(SPARK_MASTER_URL_PROP, "local[4]");
 		return props;
 	}
 }
@@ -336,6 +350,13 @@ Scala based implementation
 
 [source,scala]
 ----
+import java.util.Properties
+
+import org.apache.spark.streaming.StreamingContext._
+import org.apache.spark.streaming.dstream.{DStream, ReceiverInputDStream}
+import org.springframework.xd.spark.streaming.SparkConfig
+import org.springframework.xd.spark.streaming.scala.Processor
+
 class WordCount extends Processor[String, (String, Int)] {
 
   def process(input: ReceiverInputDStream[String]): DStream[(String, Int)] = {
@@ -361,11 +382,27 @@ Java based implementation
 
 [source,java]
 ----
-public class Logger implements Processor {
+import java.io.BufferedWriter;
+import java.io.File;
+import java.io.FileWriter;
+import java.io.IOException;
+import java.util.Iterator;
+import java.util.Properties;
 
-	private static File file;
+import org.apache.spark.api.java.JavaRDD;
+import org.apache.spark.api.java.function.Function;
+import org.apache.spark.api.java.function.VoidFunction;
+import org.apache.spark.streaming.api.java.JavaDStream;
 
-	public void setFilePath(String filePath) {
+import org.springframework.xd.spark.streaming.SparkConfig;
+import org.springframework.xd.spark.streaming.java.Processor;
+
+@SuppressWarnings({ "serial" })
+public class FileLogger implements Processor<JavaDStream<String>, JavaDStream<String>> {
+
+	private File file;
+
+	public void setPath(String filePath) {
 		file = new File(filePath);
 		if (!file.exists()) {
 			try {
@@ -385,15 +422,15 @@ public class Logger implements Processor {
 	}
 
 	@Override
-	public JavaDStreamLike process(JavaDStreamLike input) {
-		input.foreachRDD(new Function<JavaRDD, Void>() {
+	public JavaDStream<String> process(JavaDStream<String> input) {
+		input.foreachRDD(new Function<JavaRDD<String>, Void>() {
 
 			@Override
-			public Void call(JavaRDD rdd) {
-				rdd.foreachPartition(new VoidFunction<Iterator<?>>() {
+			public Void call(JavaRDD<String> rdd) {
+				rdd.foreachPartition(new VoidFunction<Iterator<String>>() {
 
 					@Override
-					public void call(Iterator<?> items) throws Exception {
+					public void call(Iterator<String> items) throws Exception {
 						FileWriter fw;
 						BufferedWriter bw = null;
 						try {
@@ -418,17 +455,26 @@ public class Logger implements Processor {
 		});
 		return null;
 	}
+
+}
 ----
 
 Scala based implementation
 
 [source,scala]
 ----
-class Logger extends Processor[String, String] {
+import java.io.{BufferedWriter, File, FileWriter, IOException}
+import java.util.Properties
+
+import org.apache.spark.streaming.dstream.{DStream, ReceiverInputDStream}
+import org.springframework.xd.spark.streaming.SparkConfig
+import org.springframework.xd.spark.streaming.scala.Processor
+
+class FileLogger extends Processor[String, String] {
 
   var file: File = null
 
-  def setFilePath(filePath: String) {
+  def setPath(filePath: String) {
     file = new File(filePath)
     if (!file.exists) {
       try {
