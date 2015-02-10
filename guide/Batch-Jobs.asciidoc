@@ -635,11 +635,11 @@ NOTE: The current Spark release that is supported is Spark 1.2.1
 
 Lets run some Spark examples as Spring XD batch jobs:
 ----
-xd:>job create SparkPiExample --definition "sparkapp --appJar=<the location of spark-examples-1.2.0 jar> --name=MyApp --master=<spark master url or local> --mainClass=org.apache.spark.examples.SparkPi" --deploy
+xd:>job create SparkPiExample --definition "sparkapp --appJar=<the location of spark-examples-1.2.1 jar> --name=MyApp --master=<spark master url or local> --mainClass=org.apache.spark.examples.SparkPi" --deploy
 xd:>job launch SparkPiExample
 ----
 ----
-xd:>job create JavaWordCountExample --definition "sparkapp --appJar=<the location of spark-examples-1.2.0 jar> --name=MyApp --master=<spark master url or local> --mainClass=org.apache.spark.examples.JavaWordCount --programArgs=<location of the file to count the words>" --deploy
+xd:>job create JavaWordCountExample --definition "sparkapp --appJar=<the location of spark-examples-1.2.1 jar> --name=MyApp --master=<spark master url or local> --mainClass=org.apache.spark.examples.JavaWordCount --programArgs=<location of the file to count the words>" --deploy
 xd>job launch JavaWordCountExample
 ----
 
