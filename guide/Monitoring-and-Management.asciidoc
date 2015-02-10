@@ -72,12 +72,12 @@ Source, processor, and sink modules will generally have the following attributes
 [width="50%",frame="topbot",options="header"]
 |======================
 |Module Type | Attributes and Operations
-|Source      |http://docs.spring.io/spring-integration/docs/4.0.0.RC1/api/org/springframework/integration/monitor/LifecycleMessageSourceMetrics.html[MessageSourceMetrics]
-|Processor,Sink   |http://docs.spring.io/spring-integration/docs/4.0.0.RC1/api/org/springframework/integration/monitor/LifecycleMessageHandlerMetrics.html[MessageHandlerMetrics]
+|Source      |http://docs.spring.io/spring-integration/docs/current/api/org/springframework/integration/monitor/LifecycleMessageSourceMetrics.html[MessageSourceMetrics]
+|Processor,Sink   |http://docs.spring.io/spring-integration/docs/current/api/org/springframework/integration/monitor/LifecycleMessageHandlerMetrics.html[MessageHandlerMetrics]
 |======================
 
 
-In addition, each module has channel attributes and operations defined by http://docs.spring.io/spring-integration/docs/4.0.0.RC1/api/org/springframework/integration/monitor/MessageChannelMetrics.html[MessageChannelMetrics].
+In addition, each module has channel attributes and operations defined by http://docs.spring.io/spring-integration/docs/current/api/org/springframework/integration/monitor/MessageChannelMetrics.html[MessageChannelMetrics].
 
 ==== Jobs
 
