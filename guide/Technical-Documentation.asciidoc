@@ -2,5 +2,5 @@ This document describes the runtime architecture of Spring XD and the core compo
 
 Use the sidebar to navigate the various sections of the documentation.
 
-The documentation on the wiki reflects the state of the master branch and the latest released version it applies to is 1.1.M2
+The documentation on the wiki reflects the state of the master branch and the latest released version it applies to is 1.1.0.RELEASE
 
