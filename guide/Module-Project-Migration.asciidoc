@@ -1,0 +1,10 @@
+[[module-project-migration]]
+ifndef::env-github[]
+== Modules
+endif::[]
+
+=== Introduction
+
+With the release of Spring XD 1.1.0 module deployment has been simplified such that 
+a user can use the Spring XD Starter POM to reduce the size and complexity of their 
+build files.

@@ -59,5 +59,6 @@ link:Getting-Started[*Getting Started*] +
 * link:Using-MQTT-On-XD[Appendix C: Using MQTT]
 * link:ShellReference[Appendix D: Spring XD Shell Command Reference]
 * link:Hadoop-Kerberos[Appendix E: Using Kerberized Hadoop]
+* link:Module-Project-Migration[Appendix F: Module Project Migration]
 
 ****
