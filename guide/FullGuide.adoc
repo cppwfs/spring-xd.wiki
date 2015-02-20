@@ -71,6 +71,9 @@ include::ShellReference.asciidoc[]
 [appendix]
 include::Hadoop-Kerberos.asciidoc[]
 
+[appendix]
+include::Module-Project-Migration.asciidoc[]
+
 
 
 
